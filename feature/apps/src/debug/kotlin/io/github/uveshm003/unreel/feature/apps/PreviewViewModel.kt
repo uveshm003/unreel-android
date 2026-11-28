@@ -19,7 +19,11 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-internal data class PreviewStatus(val compatibility: PreviewCompatibility, val serviceEnabled: Boolean?)
+internal data class PreviewStatus(
+    val compatibility: PreviewCompatibility,
+    val serviceEnabled: Boolean?,
+    val showInstallGuide: Boolean = false,
+)
 
 @HiltViewModel
 internal class PreviewViewModel @Inject constructor(
@@ -39,7 +43,10 @@ internal class PreviewViewModel @Inject constructor(
         refreshJob?.cancel()
         status.value = null
         refreshJob = viewModelScope.launch {
-            status.value = withContext(io) { PreviewStatus(device.compatibility(), device.serviceEnabled()) }
+            status.value =
+                withContext(io) {
+                    PreviewStatus(device.compatibility(), device.serviceEnabled(), device.mayHaveRestrictedSettings())
+                }
         }
     }
 

@@ -1,9 +1,5 @@
 package io.github.uveshm003.unreel.feature.apps
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -15,7 +11,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -48,7 +43,6 @@ internal fun PreviewPanel(
 ) {
     var disclose by rememberSaveable { mutableStateOf(false) }
     val supported = status?.compatibility is PreviewCompatibility.Supported
-    val context = LocalContext.current
     androidx.compose.material3.Surface(
         shape = androidx.compose.material3.MaterialTheme.shapes.large,
         color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -67,13 +61,7 @@ internal fun PreviewPanel(
                 true -> {
                     if (supported) Text(stringResource(connectionMessage(connected, status?.serviceEnabled)))
                     if (supported && !connected && status?.serviceEnabled != true) {
-                        SecondaryButton(stringResource(R.string.preview_settings), {
-                            try {
-                                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                            } catch (_: ActivityNotFoundException) {
-                                Toast.makeText(context, R.string.preview_open_manually, Toast.LENGTH_LONG).show()
-                            }
-                        })
+                        AccessibilitySetup(status?.showInstallGuide == true)
                     }
                     SecondaryButton(stringResource(R.string.preview_disable), { setEnabled(false) })
                 }

@@ -11,4 +11,5 @@ sealed interface PreviewCompatibility {
 interface PreviewDevice {
     fun compatibility(): PreviewCompatibility
     fun serviceEnabled(): Boolean?
+    fun mayHaveRestrictedSettings(): Boolean
 }

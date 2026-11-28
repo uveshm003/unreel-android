@@ -45,6 +45,19 @@ class AndroidPreviewDeviceTest {
         assertEquals(false, device.serviceEnabled())
     }
 
+    @Test
+    fun restrictedSettingsHelpDependsOnAndroidVersionAndInstaller() {
+        val current = android.os.Build.VERSION_CODES.TIRAMISU
+        val store = android.content.pm.PackageInstaller.PACKAGE_SOURCE_STORE
+        val local = android.content.pm.PackageInstaller.PACKAGE_SOURCE_LOCAL_FILE
+        assertEquals(false, needsInstallGuide(current - 1, null, local))
+        assertEquals(true, needsInstallGuide(current, null, local))
+        assertEquals(true, needsInstallGuide(current, "com.android.shell", null))
+        assertEquals(false, needsInstallGuide(current, "com.android.vending", null))
+        assertEquals(false, needsInstallGuide(current, "com.sec.android.app.samsungapps", local))
+        assertEquals(false, needsInstallGuide(current, "another.store", store))
+    }
+
     private fun install(code: Long) {
         shadowOf(context.packageManager).installPackage(
             PackageInfo().apply {

@@ -36,6 +36,28 @@ class FeedPreviewUiTest : ScreenshotSuite("shorts_preview") {
 
     @Test
     @Config(qualifiers = PHONE_LIGHT)
+    fun sideloadHelpOpensOnlyThisAppsSettingsAfterConsent() {
+        deviceStatus = PreviewStatus(PreviewCompatibility.Supported(1), false, true)
+        setScreenshotContent(darkTheme = false)
+        val help = composeRule.onNodeWithText("Accessibility switch unavailable?")
+        help.assertDoesNotExist()
+        composeRule.onNodeWithText("Set up Shorts protection").performClick()
+        composeRule.onNodeWithText("I agree").performClick()
+        help.performClick()
+        captureCurrentScreen("sideload_help")
+        composeRule.onNodeWithText("Open Unreel app info").performClick()
+        val context = composeRule.activity
+        val intent = org.robolectric.Shadows.shadowOf(context).nextStartedActivity
+        org.junit.Assert.assertEquals(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, intent.action)
+        org.junit.Assert.assertEquals("package:" + context.packageName, intent.dataString)
+        deviceStatus = PreviewStatus(PreviewCompatibility.Supported(1), true, true)
+        composeRule.onNodeWithText("Open Unreel app info").assertDoesNotExist()
+        deviceStatus = PreviewStatus(PreviewCompatibility.Supported(1), false, false)
+        help.assertDoesNotExist()
+    }
+
+    @Test
+    @Config(qualifiers = PHONE_LIGHT)
     fun unsupportedInstallShowsItsBuildAndStillAllowsRevocation() {
         consent = true
         deviceStatus = PreviewStatus(PreviewCompatibility.Unsupported("99.0", 1), true)

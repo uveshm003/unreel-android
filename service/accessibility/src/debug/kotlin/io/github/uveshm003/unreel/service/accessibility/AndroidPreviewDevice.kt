@@ -3,7 +3,9 @@ package io.github.uveshm003.unreel.service.accessibility
 import android.accessibilityservice.AccessibilityServiceInfo
 import android.content.ComponentName
 import android.content.Context
+import android.content.pm.PackageInstaller
 import android.content.pm.PackageManager
+import android.os.Build
 import android.view.accessibility.AccessibilityManager
 import dagger.Binds
 import dagger.Module
@@ -50,6 +52,18 @@ internal class AndroidPreviewDevice @Inject constructor(@ApplicationContext priv
         }
     }
 
+    override fun mayHaveRestrictedSettings(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return false
+        return try {
+            val source = context.packageManager.getInstallSourceInfo(context.packageName)
+            needsInstallGuide(Build.VERSION.SDK_INT, source.installingPackageName, source.packageSource)
+        } catch (_: PackageManager.NameNotFoundException) {
+            false
+        } catch (_: SecurityException) {
+            false
+        }
+    }
+
     override fun serviceEnabled(): Boolean? = try {
         val component = ComponentName(context, UnreelAccessibilityService::class.java)
         context.getSystemService(AccessibilityManager::class.java)
@@ -59,6 +73,11 @@ internal class AndroidPreviewDevice @Inject constructor(@ApplicationContext priv
         null
     }
 }
+
+private val knownStores = setOf("com.android.vending", "com.sec.android.app.samsungapps", "com.amazon.venezia")
+
+internal fun needsInstallGuide(sdk: Int, installer: String?, source: Int?): Boolean =
+    sdk >= Build.VERSION_CODES.TIRAMISU && installer !in knownStores && source != PackageInstaller.PACKAGE_SOURCE_STORE
 
 @Module
 @InstallIn(SingletonComponent::class)

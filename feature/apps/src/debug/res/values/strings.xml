@@ -20,4 +20,9 @@
     <string name="preview_waiting">Enabled in Android settings. Waiting for the service to connect.</string>
     <string name="preview_status_unknown">Unreel could not read the service status. You can check it in Android accessibility settings.</string>
     <string name="apps_youtube_allow_one">Share a Shorts link to Play with Unreel to watch one clip in the standard player.</string>
+    <string name="preview_show_help">Accessibility switch unavailable?</string>
+    <string name="preview_hide_help">Hide setup help</string>
+    <string name="preview_restricted_steps">If Android says this setting is restricted and you trust this installation:\n\n1. Open Unreel app info.\n2. In the top-right menu, choose Allow restricted settings if available. Android may ask you to confirm your identity.\n3. Return to Accessibility and turn on Unreel Shorts protection. On Samsung, look under Installed apps. Menu names vary by phone.</string>
+    <string name="preview_app_info">Open Unreel app info</string>
+    <string name="preview_app_info_manual">Open Android Settings, choose Apps, then Unreel.</string>
 </resources>
