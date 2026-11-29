@@ -37,11 +37,12 @@ class MainActivity : AppCompatActivity() {
             UnreelTheme(darkTheme = darkTheme, dynamicColor = state.appearance.dynamicColor) {
                 OnboardingGate {
                     val summary by activity.summary.collectAsStateWithLifecycle()
+                    val youtubePolicy by activity.youtubePolicy.collectAsStateWithLifecycle()
                     androidx.compose.runtime.LaunchedEffect(activity) {
-                        activity.errors.collect {
+                        activity.errors.collect { message ->
                             android.widget.Toast.makeText(
                                 this@MainActivity,
-                                io.github.uveshm003.unreel.feature.apps.R.string.apps_save_failed,
+                                message,
                                 android.widget.Toast.LENGTH_LONG,
                             ).show()
                         }
@@ -62,6 +63,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     UnreelApp(
                         summary = summary,
+                        youtubePolicy = youtubePolicy,
                         enableSchedule = activity::enable,
                         setTime = activity::setTime,
                         protectionStatus = { io.github.uveshm003.unreel.feature.apps.FeedPreview() },

@@ -37,6 +37,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.window.core.layout.WindowSizeClass
 import io.github.uveshm003.unreel.core.data.ProtectionSummary
+import io.github.uveshm003.unreel.core.model.AppProtection
 import io.github.uveshm003.unreel.core.ui.TopLevelDestination
 import io.github.uveshm003.unreel.feature.apps.AppsRoute
 import io.github.uveshm003.unreel.feature.apps.appsScreen
@@ -56,12 +57,14 @@ private val destinations = listOf(HomeRoute, AppsRoute, ScheduleRoute, InsightsR
 fun UnreelApp(
     modifier: Modifier = Modifier,
     summary: ProtectionSummary? = null,
+    youtubePolicy: AppProtection? = null,
     enableSchedule: (Boolean) -> Unit = {},
     setTime: (Boolean, LocalTime) -> Unit = { _, _ -> },
     protectionStatus: @Composable () -> Unit = {},
     settingsContent: @Composable () -> Unit,
 ) {
     val currentSummary by rememberUpdatedState(summary)
+    val currentPolicy by rememberUpdatedState(youtubePolicy)
     val currentStatus by rememberUpdatedState(protectionStatus)
     val currentSettings by rememberUpdatedState(settingsContent)
     val navController = rememberNavController()
@@ -94,9 +97,12 @@ fun UnreelApp(
                 startDestination = HomeRoute,
                 modifier = Modifier.consumeWindowInsets(consumedInsets).safeDrawingPadding(),
             ) {
-                homeScreen({
-                    currentSummary?.days?.firstOrNull()
-                }, { navController.selectTab(AppsRoute) }) { currentStatus() }
+                homeScreen(
+                    today = { currentSummary?.days?.firstOrNull() },
+                    openApps = { navController.selectTab(AppsRoute) },
+                    policy = { currentPolicy },
+                    openInsights = { navController.selectTab(InsightsRoute) },
+                ) { currentStatus() }
                 appsScreen()
                 scheduleScreen({ currentSummary?.window }, enableSchedule, setTime)
                 insightsScreen { currentSummary?.days.orEmpty() }

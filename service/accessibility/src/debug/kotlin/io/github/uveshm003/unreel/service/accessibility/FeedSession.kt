@@ -79,7 +79,7 @@ internal class FeedSession @Inject constructor(
             ProtectionLevel.Pause -> if (passRemaining > 0) FeedAction.Allow(passRemaining) else FeedAction.Pause
 
             ProtectionLevel.Budget -> {
-                val remaining = Duration.ofMinutes(policy.dailyBudgetMinutes.toLong()).toMillis() - usedMillis
+                val remaining = policy.remainingBudgetMillis(usedMillis)
                 if (remaining > 0) FeedAction.Allow(remaining) else FeedAction.Exit
             }
         }

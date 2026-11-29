@@ -30,6 +30,9 @@ data class AppProtection(
     val dailyBudgetMinutes: Int = 15,
     val allowOneBlockScroll: Boolean = true,
 ) {
+    fun remainingBudgetMillis(viewingMillis: Long): Long =
+        (java.time.Duration.ofMinutes(dailyBudgetMinutes.toLong()).toMillis() - viewingMillis).coerceAtLeast(0L)
+
     companion object {
         val budgetRange = 1..240
     }
