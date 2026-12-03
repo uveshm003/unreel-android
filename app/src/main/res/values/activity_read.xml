@@ -1,0 +1,5 @@
+<resources>
+    <string name="activity_retry">Activity could not be loaded. Try again</string>
+    <string name="policy_retry">YouTube protection settings could not be loaded. Try again</string>
+    <string name="schedule_retry">The focus schedule could not be loaded. Try again</string>
+</resources>

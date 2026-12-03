@@ -3,12 +3,17 @@ package io.github.uveshm003.unreel.core.data
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import java.io.File
 import java.time.Clock
+import java.time.DayOfWeek
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalTime
 import java.time.ZoneOffset
+import java.time.ZonedDateTime
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Rule
 import org.junit.Test
@@ -19,16 +24,53 @@ class ProtectionActivityTest {
 
     @Test
     fun dailyWindowUsesInclusiveStartAndExclusiveEndAcrossMidnight() {
+        val day = ZonedDateTime.parse("2026-11-30T00:00Z")
         val overnight = FocusWindow(enabled = true)
-        assertTrue(overnight.contains(overnight.start))
-        assertTrue(overnight.contains(LocalTime.MIDNIGHT))
-        assertFalse(overnight.contains(overnight.end))
-        assertFalse(overnight.contains(LocalTime.NOON))
-        assertFalse(overnight.copy(enabled = false).contains(LocalTime.MIDNIGHT))
+        assertTrue(overnight.contains(day.with(overnight.start)))
+        assertTrue(overnight.contains(day.with(LocalTime.MIDNIGHT)))
+        assertFalse(overnight.contains(day.with(overnight.end)))
+        assertFalse(overnight.contains(day.with(LocalTime.NOON)))
+        assertFalse(overnight.copy(enabled = false).contains(day.with(LocalTime.MIDNIGHT)))
         val daytime = overnight.copy(start = overnight.end, end = overnight.start)
-        assertTrue(daytime.contains(LocalTime.NOON))
-        assertFalse(daytime.contains(LocalTime.MIDNIGHT))
-        assertTrue(daytime.copy(end = daytime.start).contains(LocalTime.MIDNIGHT))
+        assertTrue(daytime.contains(day.with(LocalTime.NOON)))
+        assertFalse(daytime.contains(day.with(LocalTime.MIDNIGHT)))
+        assertTrue(daytime.copy(end = daytime.start).contains(day.with(LocalTime.MIDNIGHT)))
+    }
+
+    @Test
+    fun oldSchedulesRepeatDailyAndSelectedDaysSurviveReopening() = runTest {
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            File(folder.root, "weekdays.preferences_pb")
+        }
+        val clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)
+        val repo = ProtectionActivity(store, clock)
+        repo.setEnabled(true)
+        assertEquals(DayOfWeek.values().toSet(), repo.window.first().days)
+        val days = setOf(DayOfWeek.MONDAY, DayOfWeek.FRIDAY)
+        repo.setDays(days)
+        assertEquals(days, ProtectionActivity(store, clock).snapshot().window.days)
+    }
+
+    @Test
+    fun openingAfterInactivityDeletesExpiredHistoryWithoutAnotherFeedVisit() = runTest {
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            File(folder.root, "retention.preferences_pb")
+        }
+        val clock = Clock.fixed(Instant.parse("2026-11-20T12:00:00Z"), ZoneOffset.UTC)
+        val original = ProtectionActivity(store, clock)
+        val firstDay = original.today()
+        original.record(firstDay, millis = FIRST_VISIT, exits = 1)
+        ProtectionActivity(store, Clock.offset(clock, Duration.ofDays(1))).record(firstDay.plusDays(1), SECOND_VISIT, 2)
+        original.setEnabled(true)
+
+        val later = ProtectionActivity(store, Clock.offset(clock, Duration.ofDays(DAYS_IN_WEEK.toLong())))
+        val summary = later.summaries(flowOf(later.today())).first()
+        assertTrue(summary.window.enabled)
+        assertEquals(FeedDay(firstDay.plusDays(1), 2, SECOND_VISIT), summary.days.last())
+        assertTrue(store.data.first().asMap().keys.none { it.name.startsWith("shorts_day_${firstDay.toEpochDay()}_") })
+        val nextDay = ProtectionActivity(store, Clock.offset(clock, Duration.ofDays(DAYS_IN_WEEK + 1L)))
+        assertEquals(0, nextDay.snapshot().days.sumOf { it.exits })
+        assertTrue(store.data.first().asMap().keys.none { it.name.startsWith("shorts_day_") })
     }
 
     @Test

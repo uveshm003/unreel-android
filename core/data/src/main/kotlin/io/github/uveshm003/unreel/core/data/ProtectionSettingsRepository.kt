@@ -1,13 +1,17 @@
 package io.github.uveshm003.unreel.core.data
 
+import android.database.sqlite.SQLiteException
 import io.github.uveshm003.unreel.core.common.result.Outcome
 import io.github.uveshm003.unreel.core.database.AppProtectionRow
 import io.github.uveshm003.unreel.core.database.ProtectionDao
 import io.github.uveshm003.unreel.core.model.AppProtection
 import io.github.uveshm003.unreel.core.model.ProtectedApp
 import io.github.uveshm003.unreel.core.model.ProtectionLevel
+import java.io.IOException
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -27,7 +31,7 @@ internal class RoomProtectionSettingsRepository @Inject constructor(private val 
         ProtectedApp.entries.associate { app ->
             app.packageName to (byPackage[app.packageName]?.toModel() ?: AppProtection(app.packageName))
         }
-    }.distinctUntilChanged()
+    }.catch { throw storageFailure(it) }.distinctUntilChanged()
 
     override suspend fun setLevel(packageName: String, level: ProtectionLevel) =
         edit(packageName) { it.copy(level = level) }
@@ -45,8 +49,20 @@ internal class RoomProtectionSettingsRepository @Inject constructor(private val 
         change: (AppProtection) -> AppProtection,
     ): Outcome<Unit, ProtectionChangeError> {
         if (ProtectedApp.fromPackage(packageName) == null) return Outcome.Failure(ProtectionChangeError.UnknownPackage)
-        dao.edit(packageName) { row -> change(row?.toModel() ?: AppProtection(packageName)).toRow() }
+        try {
+            dao.edit(packageName) { row -> change(row?.toModel() ?: AppProtection(packageName)).toRow() }
+        } catch (error: SQLiteException) {
+            throw storageFailure(error)
+        } catch (error: IllegalStateException) {
+            throw storageFailure(error)
+        }
         return Outcome.Success(Unit)
+    }
+
+    private fun storageFailure(error: Throwable): Throwable = when (error) {
+        is CancellationException -> error
+        is SQLiteException, is IllegalStateException -> IOException("Cannot access protection settings", error)
+        else -> error
     }
 
     private fun AppProtectionRow.toModel(): AppProtection {

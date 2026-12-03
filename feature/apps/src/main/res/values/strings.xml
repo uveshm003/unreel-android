@@ -10,6 +10,7 @@
     <string name="apps_budget_range">Minutes (1–240)</string>
     <string name="apps_allow_one">Allow one in %1$s</string>
     <string name="apps_allow_one_body">Allow a shared short video, then apply protection when you swipe to the next one.</string>
+    <string name="apps_on">On</string>
     <string name="apps_off">Off</string>
     <string name="apps_pause">Pause</string>
     <string name="apps_level_budget">Budget</string>
@@ -21,6 +22,8 @@
     <string name="apps_save">Save</string>
     <string name="apps_invalid_budget">Enter a budget from 1 to 240 minutes.</string>
     <string name="apps_save_failed">The change could not be saved.</string>
+    <string name="apps_field_error">%1$s. %2$s</string>
+    <string name="apps_retry_setting">Retry saving %1$s (%2$s)</string>
     <string name="apps_load_failed">Protection settings could not be loaded.</string>
     <string name="apps_retry">Try again</string>
     <string name="apps_youtube_allow_one">Allow one shared clip before applying protection.</string>

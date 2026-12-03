@@ -7,6 +7,7 @@ import io.github.uveshm003.unreel.core.database.ProtectionDatabase
 import io.github.uveshm003.unreel.core.model.AppProtection
 import io.github.uveshm003.unreel.core.model.ProtectedApp
 import io.github.uveshm003.unreel.core.model.ProtectionLevel
+import java.io.IOException
 import java.util.UUID
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -70,6 +71,23 @@ class RoomProtectionSettingsRepositoryTest {
     }
 
     @Test
+    fun aRejectedDatabaseWriteReportsStorageFailureAndTheStoredBudgetCanBeRetried() = runBlocking {
+        repo.setLevel(youtube, ProtectionLevel.Budget)
+        val sqlite = database.openHelper.writableDatabase
+        sqlite.execSQL(
+            "CREATE TRIGGER reject_budget BEFORE UPDATE ON app_protection " +
+                "BEGIN SELECT RAISE(ABORT, 'test write failure'); END",
+        )
+        val failure = runCatching { repo.setBudget(youtube, 35) }.exceptionOrNull()
+        assertTrue(failure is IOException)
+        assertEquals(AppProtection(youtube, ProtectionLevel.Budget), repo.settings.first().getValue(youtube))
+        sqlite.execSQL("DROP TRIGGER reject_budget")
+        assertTrue(repo.setBudget(youtube, 35).isSuccess)
+        reopen()
+        assertEquals(35, repo.settings.first().getValue(youtube).dailyBudgetMinutes)
+    }
+
+    @Test
     fun anUnreadableFileIsPreservedAndARestoredBackupRecoversTheLastPolicy() = runBlocking {
         repo.setLevel(youtube, ProtectionLevel.HardBlock)
         database.close()
@@ -79,7 +97,7 @@ class RoomProtectionSettingsRepositoryTest {
         file.writeBytes(damaged)
         reopen()
         val error = runCatching { repo.settings.first() }.exceptionOrNull()
-        assertTrue("An unreadable file must fail the read", error != null)
+        assertTrue("Consumers must receive a recoverable storage error", error is IOException)
         database.close()
         assertArrayEquals(damaged, file.readBytes())
         file.writeBytes(backup)

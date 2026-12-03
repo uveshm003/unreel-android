@@ -1,38 +1,25 @@
 package io.github.uveshm003.unreel.core.data
 
 import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.MutablePreferences
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import java.time.Clock
-import java.time.Duration
+import java.time.DayOfWeek
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZonedDateTime
 import javax.inject.Inject
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.map
-
-private val DEFAULT_START = LocalTime.of(22, 0)
-private val DEFAULT_END = LocalTime.of(7, 0)
-
-data class FocusWindow(
-    val enabled: Boolean = false,
-    val start: LocalTime = DEFAULT_START,
-    val end: LocalTime = DEFAULT_END,
-) {
-    fun contains(time: LocalTime): Boolean = enabled && when {
-        start < end -> time >= start && time < end
-        start > end -> time >= start || time < end
-        else -> true
-    }
-}
+import kotlinx.coroutines.flow.onStart
 
 data class FeedDay(val date: LocalDate, val exits: Int, val viewingMillis: Long)
 data class ProtectionSummary(val window: FocusWindow = FocusWindow(), val days: List<FeedDay> = emptyList())
@@ -41,41 +28,71 @@ class ProtectionActivity @Inject constructor(private val store: DataStore<Prefer
     private val enabledKey = booleanPreferencesKey("focus_enabled")
     private val startKey = intPreferencesKey("focus_start_seconds")
     private val endKey = intPreferencesKey("focus_end_seconds")
-    private val dates = flow {
-        while (true) {
-            val now = ZonedDateTime.now(clock)
-            emit(now.toLocalDate())
-            // Also refresh after a system clock or zone change while the screen is open.
-            delay(minOf(Duration.between(now, now.toLocalDate().plusDays(1).atStartOfDay(now.zone)).toMillis(), MINUTE))
-        }
-    }.distinctUntilChanged()
-    val summary = combine(store.data, dates) { prefs, today -> read(prefs, today) }.distinctUntilChanged()
+    private val daysKey = stringSetPreferencesKey("focus_start_days")
+    fun summaries(dates: Flow<LocalDate>) = observeDays(dates, ::read)
+
+    fun dayTotals(dates: Flow<LocalDate>) = observeDays(dates, ::readDay)
+
+    private fun <T> observeDays(dates: Flow<LocalDate>, readValue: (Preferences, LocalDate) -> T): Flow<T> =
+        dates.distinctUntilChanged().flatMapLatest { date ->
+            store.data.onStart { retainedPreferences(date) }.map { readValue(it, date) }
+        }.distinctUntilChanged()
+
     val window = store.data.map(::readWindow).distinctUntilChanged()
 
     suspend fun setEnabled(value: Boolean) {
         store.edit { it[enabledKey] = value }
     }
+    suspend fun setDays(days: Set<DayOfWeek>) {
+        require(days.isNotEmpty())
+        store.edit { it[daysKey] = days.mapTo(mutableSetOf()) { day -> day.name } }
+    }
+
     suspend fun setTime(start: Boolean, time: LocalTime) {
         store.edit { it[if (start) startKey else endKey] = time.toSecondOfDay() }
     }
 
-    suspend fun snapshot(): ProtectionSummary = read(store.data.first(), LocalDate.now(clock))
-    fun now(): LocalTime = LocalTime.now(clock)
+    suspend fun snapshot(): ProtectionSummary {
+        val today = today()
+        return read(retainedPreferences(today), today)
+    }
+    fun now(): ZonedDateTime = ZonedDateTime.now(clock)
     fun today(): LocalDate = LocalDate.now(clock)
 
-    suspend fun record(date: LocalDate, millis: Long = 0L, exits: Int = 0) {
-        require(millis >= 0 && exits >= 0)
+    suspend fun record(date: LocalDate, millis: Long = 0L, exits: Int = 0) =
+        record(listOf(FeedDay(date, exits, millis)))
+
+    /** Commit all parts of a checkpoint together, including a session that crosses local midnight. */
+    suspend fun record(days: Collection<FeedDay>) {
+        require(days.all { it.viewingMillis >= 0 && it.exits >= 0 })
         store.edit { prefs ->
             val cutoff = today().minusDays(WEEK - 1L)
-            for (key in prefs.asMap().keys) {
-                val day = key.name.removePrefix(PREFIX).substringBefore('_').toLongOrNull()
-                if (key.name.startsWith(PREFIX) && day != null && day < cutoff.toEpochDay()) prefs.remove(key)
-            }
-            if (date >= cutoff && (millis > 0 || exits > 0)) {
-                prefs[duration(date)] = (prefs[duration(date)] ?: 0L) + millis
-                prefs[count(date)] = (prefs[count(date)] ?: 0) + exits
+            prefs.removeExpired(cutoff)
+            for (day in days) {
+                if (day.date < cutoff) continue
+                val timeKey = duration(day.date)
+                val countKey = count(day.date)
+                if (day.viewingMillis > 0) prefs[timeKey] = (prefs[timeKey] ?: 0L) + day.viewingMillis
+                if (day.exits > 0) prefs[countKey] = (prefs[countKey] ?: 0) + day.exits
             }
         }
+    }
+
+    private suspend fun retainedPreferences(date: LocalDate): Preferences {
+        val prefs = store.data.first()
+        val cutoff = date.minusDays(WEEK - 1L)
+        if (prefs.asMap().keys.none { it.isOlderThan(cutoff) }) return prefs
+        return store.edit { it.removeExpired(cutoff) }
+    }
+
+    private fun MutablePreferences.removeExpired(cutoff: LocalDate) {
+        asMap().keys.filter { it.isOlderThan(cutoff) }.forEach { remove(it) }
+    }
+
+    private fun Preferences.Key<*>.isOlderThan(cutoff: LocalDate): Boolean {
+        if (!name.startsWith(PREFIX)) return false
+        val day = name.substring(PREFIX.length).substringBefore('_').toLongOrNull()
+        return day != null && day < cutoff.toEpochDay()
     }
 
     private fun readWindow(prefs: Preferences): FocusWindow {
@@ -84,23 +101,24 @@ class ProtectionActivity @Inject constructor(private val store: DataStore<Prefer
             prefs[enabledKey] ?: false,
             prefs[startKey]?.let { LocalTime.ofSecondOfDay(it.toLong()) } ?: defaults.start,
             prefs[endKey]?.let { LocalTime.ofSecondOfDay(it.toLong()) } ?: defaults.end,
+            prefs[daysKey]?.let { names -> defaults.days.filterTo(mutableSetOf()) { it.name in names } }
+                ?: defaults.days,
         )
     }
 
     private fun read(prefs: Preferences, today: LocalDate) = ProtectionSummary(
         readWindow(prefs),
-        (0 until WEEK).map {
-            val day = today.minusDays(it.toLong())
-            FeedDay(day, prefs[count(day)] ?: 0, prefs[duration(day)] ?: 0L)
-        },
+        (0 until WEEK).map { readDay(prefs, today.minusDays(it.toLong())) },
     )
+
+    private fun readDay(prefs: Preferences, day: LocalDate) =
+        FeedDay(day, prefs[count(day)] ?: 0, prefs[duration(day)] ?: 0L)
 
     private fun duration(day: LocalDate) = longPreferencesKey("${PREFIX}${day.toEpochDay()}_ms")
     private fun count(day: LocalDate) = intPreferencesKey("${PREFIX}${day.toEpochDay()}_exits")
 
     private companion object {
         const val WEEK = 7
-        const val MINUTE = 60_000L
         const val PREFIX = "shorts_day_"
     }
 }

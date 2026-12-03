@@ -42,15 +42,24 @@ fun OverviewPage(
 }
 
 @Composable
-fun MetricCard(label: String, value: String, modifier: Modifier = Modifier) {
+fun MetricCard(
+    label: String,
+    value: String,
+    modifier: Modifier = Modifier,
+    details: @Composable ColumnScope.() -> Unit = {},
+) {
     Surface(
         modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
-        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            Modifier.semantics(mergeDescendants = true) {}.padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
             Text(label, style = MaterialTheme.typography.labelLarge)
             Text(value, style = MaterialTheme.typography.headlineMedium)
+            details()
         }
     }
 }

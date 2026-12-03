@@ -2,7 +2,7 @@
     <string name="setup_welcome">Welcome to Unreel</string>
     <string name="setup_welcome_body">Unreel is designed to block short-form feeds like Reels and Shorts. You can still use the same apps for messages, search and regular videos.</string>
     <string name="setup_disclosure">How feed detection works</string>
-    <string name="setup_disclosure_body">Feed detection needs accessibility access to recognise the Reels and Shorts screens in Instagram and YouTube. Going through this guide does not grant access.</string>
+    <string name="setup_disclosure_body">This version lets you set protection preferences and explore the app. It does not request accessibility access.</string>
     <string name="setup_service">Accessibility setup</string>
     <string name="setup_service_body">Feed protection is unavailable in this build. You can finish the guide and explore the app with protection off.</string>
     <string name="setup_guides">Device settings</string>
@@ -15,6 +15,7 @@
     <string name="setup_retry">Try again</string>
     <string name="setup_skip_tips">Skip tips and finish</string>
     <string name="battery_optimised">Battery optimisation is on for Unreel</string>
+    <string name="battery_status_unknown">Unreel could not read the battery optimisation status</string>
     <string name="battery_exempt">Unreel is exempt from battery optimisation</string>
     <string name="battery_open_settings">Open battery optimisation settings</string>
     <string name="battery_learn_more">Read the device guide in your browser</string>

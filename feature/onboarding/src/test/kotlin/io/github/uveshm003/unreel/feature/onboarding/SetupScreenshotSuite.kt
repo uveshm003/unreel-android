@@ -1,9 +1,18 @@
 package io.github.uveshm003.unreel.feature.onboarding
 
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.ContextWrapper
 import android.content.Intent
 import android.os.PowerManager
 import android.provider.Settings
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -59,6 +68,40 @@ class GuidesScreenshotTest : SetupScreenshotSuite(SetupStep.Guides) {
             .setIgnoringBatteryOptimizations(activity.packageName, true)
         scenario.moveToState(Lifecycle.State.RESUMED)
         composeRule.onNodeWithText(activity.getString(R.string.battery_exempt)).assertExists()
+    }
+
+    @Test
+    @Config(qualifiers = PHONE_LIGHT, fontScale = 2f)
+    fun unavailableBatteryServiceAndShortcutsKeepInstructionsAndFinishReachable() {
+        val activity = composeRule.activity
+        val context = object : ContextWrapper(activity) {
+            override fun getSystemService(name: String): Any? = if (name ==
+                Context.POWER_SERVICE
+            ) {
+                null
+            } else {
+                super.getSystemService(name)
+            }
+
+            override fun startActivity(intent: Intent) {
+                if (intent.action == Intent.ACTION_VIEW) throw ActivityNotFoundException()
+                throw SecurityException()
+            }
+        }
+        var finished = false
+        composeRule.setContent {
+            CompositionLocalProvider(LocalContext provides context) {
+                SetupScreen(SetupStep.Guides, advance = { finished = true }, back = {}, skipTips = {})
+            }
+        }
+        composeRule.onNodeWithText(activity.getString(R.string.battery_status_unknown)).assertExists()
+        val live = SemanticsMatcher.expectValue(SemanticsProperties.LiveRegion, LiveRegionMode.Polite)
+        click(R.string.battery_open_settings)
+        composeRule.onNodeWithText(activity.getString(R.string.battery_no_settings)).performScrollTo().assert(live)
+        click(R.string.battery_learn_more)
+        composeRule.onNodeWithText(activity.getString(R.string.battery_no_browser)).performScrollTo().assert(live)
+        click(R.string.setup_finish)
+        org.junit.Assert.assertTrue(finished)
     }
 
     private fun click(label: Int) {

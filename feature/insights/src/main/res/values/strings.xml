@@ -1,7 +1,19 @@
 <resources>
     <string name="insights_label">Insights</string>
-    <string name="insights_description">Your Shorts activity over the last seven days.</string>
-    <string name="insights_week">Times Unreel closed Shorts</string>
-    <string name="insights_empty">Activity appears here after you enable Shorts protection and open the feed.</string>
-    <string name="insights_day">%1$d exits · %2$d min in Shorts</string>
+    <string name="insights_description">YouTube Shorts activity</string>
+    <string name="insights_today">Today</string>
+    <string name="insights_week">Last 7 days</string>
+    <string name="insights_time">Time in Shorts</string>
+    <string name="insights_by_day">Daily breakdown</string>
+    <string name="insights_empty_week">No Shorts activity recorded in the last 7 days.</string>
+    <string name="insights_empty_today">No Shorts activity recorded today.</string>
+    <string name="insights_day">%1$s · %2$s</string>
+    <plurals name="insights_exits">
+        <item quantity="one">Unreel closed Shorts %1$d time</item>
+        <item quantity="other">Unreel closed Shorts %1$d times</item>
+    </plurals>
+    <plurals name="insights_exit_count">
+        <item quantity="one">%1$d exit</item>
+        <item quantity="other">%1$d exits</item>
+    </plurals>
 </resources>

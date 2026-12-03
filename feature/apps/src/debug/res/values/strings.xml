@@ -2,7 +2,7 @@
     <string name="apps_description">Choose how Unreel handles YouTube Shorts.</string>
     <string name="preview_title">YouTube Shorts</string>
     <string name="preview_support">Your installed version supports Shorts protection.</string>
-    <string name="preview_disclosure">With your permission, Unreel reads layout identifiers in YouTube to recognise Shorts. Depending on your mode and schedule, it can press Back and show a pause screen. Unreel keeps daily totals for time in Shorts and exits for seven days on this device. It never stores screen content or reads titles or messages. Turn it off here or in Android accessibility settings.</string>
+    <string name="preview_disclosure">With your permission, Unreel reads layout identifiers in YouTube to recognise Shorts. Depending on your mode and schedule, it can press Back and show a pause screen. Daily viewing time and exits stay on this device. When you use Unreel, it clears totals older than the last seven days. It never stores screen content or reads titles or messages. Turn it off here or in Android accessibility settings.</string>
     <string name="preview_agree">I agree</string>
     <string name="preview_decline">Not now</string>
     <string name="preview_enable">Set up Shorts protection</string>
@@ -11,7 +11,11 @@
     <string name="preview_connected">Service connected</string>
     <string name="preview_disconnected">In Android settings, enable Unreel Shorts protection.</string>
     <string name="preview_open_manually">Open Accessibility in Android settings.</string>
-    <string name="preview_error">Protection settings could not be read or saved.</string>
+    <string name="preview_read_error">Shorts protection consent could not be read.</string>
+    <string name="preview_disable_settings">Turn off the service in Android settings</string>
+    <string name="preview_disable_error">Shorts protection has stopped for this session. Unreel could not save that choice. Try turning it off again, or disable Unreel in Android accessibility settings to keep it off after a restart.</string>
+    <string name="preview_stopping">Shorts protection has stopped. Saving your choice…</string>
+    <string name="preview_save_error">The change to Shorts protection could not be saved.</string>
     <string name="preview_checking">Checking the installed YouTube version…</string>
     <string name="preview_youtube_missing">YouTube is not installed on this device.</string>
     <string name="preview_unknown">Unreel could not check whether this device supports Shorts protection.</string>

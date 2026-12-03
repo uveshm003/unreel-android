@@ -54,6 +54,7 @@ fun SettingsScreen(
     retry: () -> Unit,
     modifier: Modifier = Modifier,
     export: (android.net.Uri) -> Unit = {},
+    exportStatus: ExportStatus = ExportStatus.Idle,
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Box(contentAlignment = Alignment.TopCenter) {
@@ -95,7 +96,7 @@ fun SettingsScreen(
                 AboutSettings(version)
                 SectionHeading(R.string.settings_data)
                 ReportProblemAction(version)
-                DataActions(export)
+                DataActions(exportStatus, export)
             }
         }
     }

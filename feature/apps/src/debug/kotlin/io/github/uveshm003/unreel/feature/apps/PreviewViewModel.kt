@@ -5,17 +5,21 @@ import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
 import io.github.uveshm003.unreel.core.common.dispatchers.Dispatcher
 import io.github.uveshm003.unreel.core.common.dispatchers.UnreelDispatchers
+import io.github.uveshm003.unreel.core.common.result.StorageReading
+import io.github.uveshm003.unreel.core.common.result.readOnRetry
 import io.github.uveshm003.unreel.core.data.FeedPreviewRepository
 import io.github.uveshm003.unreel.core.data.PreviewCompatibility
 import io.github.uveshm003.unreel.core.data.PreviewDevice
+import io.github.uveshm003.unreel.core.data.WithdrawalStatus
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -25,16 +29,29 @@ internal data class PreviewStatus(
     val showInstallGuide: Boolean = false,
 )
 
+internal enum class ConsentWriteNotice(val message: Int) {
+    Stopping(R.string.preview_stopping),
+    Enable(R.string.preview_save_error),
+    Disable(R.string.preview_disable_error),
+}
+
 @HiltViewModel
 internal class PreviewViewModel @Inject constructor(
     private val preview: FeedPreviewRepository,
     private val device: PreviewDevice,
     @Dispatcher(UnreelDispatchers.IO) private val io: CoroutineDispatcher,
 ) : ViewModel() {
-    val error = MutableStateFlow(false)
-    val enabled = preview.enabled.catch {
-        error.value = true
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    private val readRequests = MutableStateFlow(0)
+    val consent = preview.enabled.readOnRetry(readRequests)
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(READ_STOP_TIMEOUT_MS), StorageReading())
+    private val saveError = MutableStateFlow<ConsentWriteNotice?>(null)
+    val writeNotice = combine(saveError, preview.withdrawalStatus) { error, withdrawal ->
+        when (withdrawal) {
+            WithdrawalStatus.Saving -> ConsentWriteNotice.Stopping
+            WithdrawalStatus.Unsaved -> ConsentWriteNotice.Disable
+            else -> error
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(READ_STOP_TIMEOUT_MS), null)
     val connected = preview.connected
     val status = MutableStateFlow<PreviewStatus?>(null)
     private var refreshJob: Job? = null
@@ -50,14 +67,21 @@ internal class PreviewViewModel @Inject constructor(
         }
     }
 
+    fun retryConsent() {
+        readRequests.update { it + 1 }
+    }
+
     fun setEnabled(value: Boolean) {
         viewModelScope.launch {
             try {
                 preview.setEnabled(value)
-                error.value = false
+                saveError.value = null
+                if (consent.value.failed) retryConsent()
             } catch (_: IOException) {
-                error.value = true
+                saveError.value = if (value) ConsentWriteNotice.Enable else null
             }
         }
     }
 }
+
+private const val READ_STOP_TIMEOUT_MS = 5_000L

@@ -4,4 +4,5 @@
     <string name="pause_leave">वापस जाएँ</string>
     <string name="pause_allow">5 मिनट की अनुमति दें</string>
     <string name="pause_wait">%1$d सेकंड प्रतीक्षा करें</string>
+    <string name="pause_ready">अब पाँच मिनट की अनुमति उपलब्ध है।</string>
 </resources>

@@ -1,5 +1,7 @@
 package io.github.uveshm003.unreel
 
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -35,6 +37,8 @@ class MainActivityTest {
         see(SetupStrings.setup_welcome).assertIsDisplayed()
         see(SetupStrings.setup_next).performClick()
         see(SetupStrings.setup_disclosure).assertIsDisplayed()
+        val disclosure = composeRule.activity.getString(SetupStrings.setup_disclosure)
+        composeRule.onNode(SemanticsMatcher.expectValue(SemanticsProperties.PaneTitle, disclosure)).assertExists()
         composeRule.activityRule.scenario.recreate()
         see(SetupStrings.setup_disclosure).assertIsDisplayed()
         composeRule.runOnIdle { composeRule.activity.onBackPressedDispatcher.onBackPressed() }

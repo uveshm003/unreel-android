@@ -1,14 +1,22 @@
 package io.github.uveshm003.unreel.service.accessibility
 
+import io.github.uveshm003.unreel.core.data.FeedDay
 import io.github.uveshm003.unreel.core.data.ProtectionActivity
 import io.github.uveshm003.unreel.core.data.ProtectionSettingsRepository
 import io.github.uveshm003.unreel.core.model.AppProtection
 import io.github.uveshm003.unreel.core.model.ProtectedApp
 import io.github.uveshm003.unreel.core.model.ProtectionLevel
+import java.time.Clock
 import java.time.Duration
 import java.time.LocalDate
+import java.time.ZonedDateTime
 import javax.inject.Inject
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.withContext
 
 internal sealed interface FeedAction {
     data object Exit : FeedAction
@@ -19,58 +27,93 @@ internal sealed interface FeedAction {
 /** Accessed only by the service's ordered event consumer. A reading never spans two window sessions. */
 internal class FeedSession @Inject constructor(
     private val activity: ProtectionActivity,
-    private val policies: ProtectionSettingsRepository,
+    policies: ProtectionSettingsRepository,
+    private val clock: Clock,
 ) {
-    private var lastSeen: Long? = null
-    private var day: LocalDate? = null
-    private var pending = 0L
-    private var window: Long? = null
+    private data class Observation(val window: Long, val elapsed: Long, val time: ZonedDateTime)
+
+    private val youtubePolicy = policies.settings.map { it.getValue(ProtectedApp.YouTube.packageName) }
+        .distinctUntilChanged()
+    val controls = combine(activity.window, youtubePolicy) { window, policy -> window to policy }
+    private var lastSeen: Observation? = null
+    private val pending = mutableMapOf<LocalDate, FeedDay>()
 
     suspend fun leave() {
-        persist()
         lastSeen = null
-        window = null
+        persist()
     }
 
     suspend fun visit(id: Long, elapsed: Long, passRemaining: Long): FeedAction {
-        val today = activity.today()
-        if (today != day || id != window) leave()
-        day = today
-        window = id
-        lastSeen?.let { pending += (elapsed - it).coerceAtLeast(0) }
-        lastSeen = elapsed
-        if (pending >= CHECKPOINT) persist()
+        val now = ZonedDateTime.now(clock)
+        val current = Observation(id, elapsed, now)
+        lastSeen?.let { previous ->
+            if (previous.window == id && previous.time.zone == now.zone) {
+                accumulate(previous, current)
+            } else {
+                leave()
+            }
+        }
+        lastSeen = current
+        if (pending.values.sumOf(FeedDay::viewingMillis) >= CHECKPOINT) persist()
+        return decision(passRemaining)
+    }
+
+    private fun accumulate(previous: Observation, current: Observation) {
+        val interval = (current.elapsed - previous.elapsed).coerceAtLeast(0)
+        val today = current.time.toLocalDate()
+        val earlier = previous.time.toLocalDate()
+        when (earlier) {
+            today -> add(today, interval)
+
+            today.minusDays(1) -> {
+                val midnight = today.atStartOfDay(current.time.zone)
+                val afterMidnight = minOf(interval, Duration.between(midnight, current.time).toMillis())
+                add(earlier, interval - afterMidnight)
+                add(today, afterMidnight)
+            }
+        }
+    }
+
+    suspend fun decision(passRemaining: Long): FeedAction {
         val state = activity.snapshot()
-        val policy = policies.settings.first().getValue(ProtectedApp.YouTube.packageName)
-        val now = activity.now()
-        val untilStart = Duration.between(now, state.window.start).toMillis().let {
-            if (it <= 0) it + DAY else it
-        }
-        val action = if (state.window.contains(now)) {
-            FeedAction.Exit
-        } else {
-            choose(policy, state.days.first().viewingMillis + pending, passRemaining)
-        }
-        return if (state.window.enabled && action is FeedAction.Allow) {
-            FeedAction.Allow(minOf(untilStart, action.checkAfterMillis))
+        val policy = youtubePolicy.first()
+        val now = ZonedDateTime.now(clock)
+        val today = state.days.first()
+        val used = today.viewingMillis + (pending[today.date]?.viewingMillis ?: 0L)
+        if (state.window.contains(now)) return FeedAction.Exit
+        val action = choose(policy, used, passRemaining)
+        return if (action is FeedAction.Allow) {
+            val midnight = now.toLocalDate().plusDays(1).atStartOfDay(now.zone)
+            val nextDay = Duration.between(now, midnight).toMillis().coerceAtLeast(1)
+            val focus = if (state.window.enabled) state.window.nextStartCheckMillis(now) else Long.MAX_VALUE
+            FeedAction.Allow(minOf(action.checkAfterMillis, nextDay, focus))
         } else {
             action
         }
     }
 
     suspend fun exited() {
-        leave()
-        activity.record(activity.today(), exits = 1)
+        lastSeen = null
+        add(activity.today(), millis = 0, exits = 1)
+        persist()
+    }
+
+    private fun add(day: LocalDate, millis: Long, exits: Int = 0) {
+        if (millis == 0L && exits == 0) return
+        val total = pending[day]
+        pending[day] = FeedDay(day, (total?.exits ?: 0) + exits, (total?.viewingMillis ?: 0L) + millis)
     }
 
     private suspend fun persist() {
-        if (pending > 0) day?.let { activity.record(it, millis = pending) }
-        pending = 0L
+        if (pending.isEmpty()) return
+        withContext(NonCancellable) {
+            activity.record(pending.values)
+            pending.clear()
+        }
     }
 
     companion object {
         private const val CHECKPOINT = 15_000L
-        private const val DAY = 86_400_000L
         fun choose(policy: AppProtection, usedMillis: Long, passRemaining: Long): FeedAction = when (policy.level) {
             ProtectionLevel.Off -> FeedAction.Allow(Long.MAX_VALUE)
 

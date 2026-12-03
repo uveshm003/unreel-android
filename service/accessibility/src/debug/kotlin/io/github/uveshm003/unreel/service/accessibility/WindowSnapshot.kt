@@ -30,18 +30,24 @@ internal class WindowSnapshot(private val limit: Int = 512, private val depthLim
         }
 
         private fun children(info: AccessibilityNodeInfo, depth: Int): List<NodeSnapshot>? {
-            val result = ArrayList<NodeSnapshot>()
-            for (index in 0 until info.childCount) {
-                val snapshot = info.getChild(index)?.let { child ->
-                    try {
-                        node(child, depth + 1)
-                    } finally {
-                        child.recycle()
+            val count = info.childCount
+            return if (count > remaining || (count > 0 && depth == depthLimit)) {
+                null
+            } else {
+                buildList(count) {
+                    for (index in 0 until count) {
+                        val child = info.getChild(index)
+                        val snapshot = child?.let {
+                            try {
+                                node(it, depth + 1)
+                            } finally {
+                                it.recycle()
+                            }
+                        }
+                        add(snapshot ?: return null)
                     }
                 }
-                result.add(snapshot ?: return null)
             }
-            return result
         }
     }
 }

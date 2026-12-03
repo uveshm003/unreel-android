@@ -76,7 +76,9 @@ dependencies {
     implementation(libs.androidx.navigation.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
 
-    debugImplementation(libs.leakcanary.android)
+    if (providers.gradleProperty("unreel.leakCanary").orNull == "true") {
+        debugImplementation(libs.leakcanary.android)
+    }
 
     testImplementation(projects.core.testing)
     testImplementation(libs.hilt.android.testing)

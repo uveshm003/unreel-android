@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -29,8 +30,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import io.github.uveshm003.unreel.core.designsystem.component.SettingsRow
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -46,19 +51,14 @@ internal fun DetectionReportDialog(version: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     var app by rememberSaveable { mutableStateOf<ReportApp?>(null) }
     var noBrowser by rememberSaveable { mutableStateOf(false) }
-    val report by produceState<DetectionReport?>(null, app, version, context) {
-        val selected = app
-        value = selected?.let {
-            val installed = withContext(Dispatchers.IO) { it.installedVersion(context.packageManager) }
-            DetectionReport(
-                it,
-                installed,
-                version,
-                "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}",
-            )
+    var includeDetails by rememberSaveable { mutableStateOf(false) }
+    val current = app?.let { selected ->
+        if (includeDetails) {
+            key(selected, version, context) { reportWithDetails(selected, version) }
+        } else {
+            DetectionReport(selected)
         }
     }
-    val current = report?.takeIf { it.app == app }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.settings_report)) },
@@ -69,17 +69,18 @@ internal fun DetectionReportDialog(version: String, onDismiss: () -> Unit) {
                     app = it
                     noBrowser = false
                 }
-                if (current != null) {
-                    Text(
-                        stringResource(
-                            R.string.report_app_version,
-                            current.appVersion ?: stringResource(R.string.report_unknown),
-                        ),
-                    )
-                    Text(stringResource(R.string.report_unreel_version, current.unreelVersion))
-                    Text(current.device)
+                if (app != null) {
+                    SettingsRow(stringResource(R.string.report_include_details), includeDetails, {
+                        includeDetails = it
+                    })
                 }
-                if (noBrowser) Text(stringResource(R.string.report_no_browser))
+                current?.details?.let { ReportDetailsPreview(it) }
+                if (noBrowser) {
+                    Text(
+                        stringResource(R.string.report_no_browser),
+                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                }
             }
         },
         confirmButton = {
@@ -98,6 +99,27 @@ internal fun DetectionReportDialog(version: String, onDismiss: () -> Unit) {
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(android.R.string.cancel)) } },
     )
+}
+
+@Composable
+private fun reportWithDetails(app: ReportApp, version: String): DetectionReport? {
+    val context = LocalContext.current
+    val report by produceState<DetectionReport?>(null, app, version, context) {
+        val installed = withContext(Dispatchers.IO) { app.installedVersion(context.packageManager) }
+        val device = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}"
+        value = DetectionReport(app, ReportDetails(installed, version, device))
+    }
+    return report
+}
+
+@Composable
+private fun ReportDetailsPreview(details: ReportDetails) {
+    Column(Modifier.semantics(mergeDescendants = true) {}) {
+        val version = details.appVersion ?: stringResource(R.string.report_unknown)
+        Text(stringResource(R.string.report_app_version, version))
+        Text(stringResource(R.string.report_unreel_version, details.unreelVersion))
+        Text(details.device)
+    }
 }
 
 @Composable

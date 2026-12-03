@@ -1,0 +1,5 @@
+<resources>
+    <string name="activity_retry">गतिविधि लोड नहीं हो सकी। फिर कोशिश करें</string>
+    <string name="policy_retry">YouTube की सुरक्षा सेटिंग लोड नहीं हो सकी। फिर कोशिश करें</string>
+    <string name="schedule_retry">फ़ोकस का समय लोड नहीं हो सका। फिर कोशिश करें</string>
+</resources>

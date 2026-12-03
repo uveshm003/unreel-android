@@ -47,34 +47,43 @@ sequenceDiagram
 
 ### Threading and lifetime
 
-The main-thread callback filters events and schedules a snapshot. Read live accessibility nodes on
-the service thread and copy only the fields detection needs before handing the snapshot to the
-injected computation dispatcher. The engine consumes ordinary Kotlin values. Apply platform actions
-on the main thread. If the window or package changes while matching is in flight, discard the stale
-result. Cancel outstanding jobs and settings collection when the service disconnects.
+In the debug preview, the main-thread callback coalesces YouTube window events. One worker reads the
+active window and runs detection. A change to consent, the focus window or the YouTube policy prompts
+another check while the viewer is open. Before requesting Back on the main thread, the service checks
+consent, the policy decision and whether the observed viewer is still current. Withdrawing consent
+stops enforcement in the running process before waiting for pending writes. An earlier save cannot
+reactivate protection if the withdrawal fails or is cancelled. If the
+choice cannot be saved, Apps offers a retry and explains how to disable the service in Android settings.
 
-Repositories expose flows backed by Room and DataStore. The service collects protection settings once
-per connection and holds the latest snapshot in memory. Wait for the initial settings before acting.
-An event callback can then evaluate policy without a disk read. A rejected settings edit leaves the
-previous policy in effect. Session recording and aggregation use asynchronous database operations.
+The worker measures elapsed time between observations of the same window. A screen lock, disconnect or
+clock change breaks that interval. Intervals across local midnight contribute to both dates. A single
+DataStore edit saves pending viewing time and confirmed exits together. Reconnecting waits for the
+previous worker to finish its checkpoint.
+
+The debug widget reads the dated totals from DataStore. While a widget is pinned, the process observes
+changes to displayed minutes and exits and coalesces launcher update requests to at most one per minute.
+The widget and open activity screens refresh their totals when Android reports a local date, clock or
+time-zone change. The date receiver is registered only while a consumer is observing.
+Removing the last widget stops the observer. The launcher also requests periodic refreshes. Its picker
+preview uses sample values.
 
 ## Modules
 
 | Module | Responsibility |
 |---|---|
-| `:app` | Activity, navigation host, Hilt application, debug tooling (StrictMode, LeakCanary) |
+| `:app` | Activity, navigation host, Hilt application, debug tooling (StrictMode, opt-in LeakCanary) |
 | `:core:common` | Dispatchers, result types, `Clock`; pure Kotlin |
 | `:core:model` | Plain data types shared across layers; pure Kotlin |
 | `:core:detection` | Feed detection engine: `NodeSnapshot` + rules (JSON) → `DetectedSurface`; pure Kotlin, ≥ 80 % coverage |
-| `:core:database` | Room database (protection policy, feed sessions, aggregates); schemas exported to `core/database/schemas` |
-| `:core:datastore` | DataStore for preferences and setup progress |
+| `:core:database` | Room database for per-app protection preferences. Schemas live in `core/database/schemas`. |
+| `:core:datastore` | DataStore for appearance, setup, preview consent, focus times and seven days of activity totals |
 | `:core:data` | Repositories over the sources above |
 | `:core:designsystem` | Material 3 theme, typography, core components |
 | `:core:ui` | Shared composables that know about the model |
 | `:core:testing` | Test support: dispatcher rule, fakes, screenshot helpers |
 | `:service:accessibility` | The AccessibilityService, snapshot builder, overlays and actions |
 | `:feature:*` | Screens + ViewModels: onboarding, home, apps, schedule, insights, settings |
-| `:widget` | Glance widget and Quick Settings tile |
+| `:widget` | Debug Glance widget for dated Shorts totals and the launcher pin action in Insights |
 | `:baselineprofile`, `:benchmark` | Baseline Profile generator and macro/microbenchmarks (device only) |
 
 Rules: features never depend on other features. `:core:detection`, `:core:common` and `:core:model` have no
@@ -167,5 +176,5 @@ fails if it is out of date).
 
 `./gradlew ciCheck` is exactly what CI runs: Spotless (ktlint + Compose rules), Detekt, Android Lint
 (errors fail), unit and Robolectric tests, Roborazzi screenshot verification, Kover (≥ 80 % for pure
-Kotlin modules, ≥ 60 % overall), the module-graph check and the no-`INTERNET` check on the merged release
-manifest.
+Kotlin modules, ≥ 60 % overall), the module-graph check and the no-`INTERNET` check on the merged debug
+and release manifests.

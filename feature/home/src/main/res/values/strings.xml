@@ -5,8 +5,5 @@
     <string name="home_time">Time in Shorts today</string>
     <string name="home_exit_count">Times Unreel closed Shorts: %1$d</string>
     <string name="home_budget_left">Daily budget remaining: %1$s</string>
-    <string name="home_insights">View weekly insights</string>
-    <string name="home_seconds">%1$d sec</string>
-    <string name="home_minutes">%1$d min</string>
-    <string name="home_min_sec">%1$d min %2$d sec</string>
+    <string name="home_insights">View insights</string>
 </resources>

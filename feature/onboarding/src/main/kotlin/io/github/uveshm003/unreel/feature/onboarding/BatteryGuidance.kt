@@ -1,12 +1,10 @@
 package io.github.uveshm003.unreel.feature.onboarding
 
-import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.PowerManager
 import android.provider.Settings
-import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -24,43 +22,40 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.compose.LifecycleResumeEffect
-import io.github.uveshm003.unreel.core.designsystem.component.SecondaryButton
+import io.github.uveshm003.unreel.core.ui.ExternalActivityButton
 
 @Composable
 internal fun BatteryGuidance() {
     val context = LocalContext.current
     val guide = remember { BatteryGuide.forDevice(Build.MANUFACTURER, Build.BRAND) }
-    val power = remember(context) { checkNotNull(context.getSystemService(PowerManager::class.java)) }
-    var exempt by remember(power) { mutableStateOf(power.isIgnoringBatteryOptimizations(context.packageName)) }
+    var exempt by remember(context) { mutableStateOf(context.batteryExemption()) }
     LifecycleResumeEffect(context) {
-        exempt = power.isIgnoringBatteryOptimizations(context.packageName)
+        exempt = context.batteryExemption()
         onPauseOrDispose { }
+    }
+    val status = when (exempt) {
+        true -> R.string.battery_exempt
+        false -> R.string.battery_optimised
+        null -> R.string.battery_status_unknown
     }
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            stringResource(if (exempt) R.string.battery_exempt else R.string.battery_optimised),
+            stringResource(status),
             modifier = Modifier.semantics { heading() },
             style = MaterialTheme.typography.titleMedium,
         )
         Text(stringResource(guide.instructions))
-        SecondaryButton(stringResource(R.string.battery_open_settings), {
-            context.openGuideIntent(
-                Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS),
-                R.string.battery_no_settings,
-            )
-        })
-        SecondaryButton(stringResource(R.string.battery_learn_more), {
-            context.openGuideIntent(Intent(Intent.ACTION_VIEW, guide.url.toUri()), R.string.battery_no_browser)
-        })
+        ExternalActivityButton(R.string.battery_open_settings, R.string.battery_no_settings) {
+            Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS)
+        }
+        ExternalActivityButton(R.string.battery_learn_more, R.string.battery_no_browser) {
+            Intent(Intent.ACTION_VIEW, guide.url.toUri())
+        }
     }
 }
 
-private fun Context.openGuideIntent(intent: Intent, fallback: Int) {
-    try {
-        startActivity(intent)
-    } catch (_: ActivityNotFoundException) {
-        Toast.makeText(this, fallback, Toast.LENGTH_LONG).show()
-    } catch (_: SecurityException) {
-        Toast.makeText(this, fallback, Toast.LENGTH_LONG).show()
-    }
+private fun Context.batteryExemption(): Boolean? = try {
+    getSystemService(PowerManager::class.java)?.isIgnoringBatteryOptimizations(packageName)
+} catch (_: SecurityException) {
+    null
 }

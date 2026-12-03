@@ -2,7 +2,7 @@
     <string name="setup_welcome">Unreel में आपका स्वागत है</string>
     <string name="setup_welcome_body">Unreel को Reels और Shorts जैसी छोटी वीडियो फ़ीड रोकने के लिए बनाया गया है। उन्हीं ऐप्स में आप मैसेज, खोज और दूसरे वीडियो का इस्तेमाल कर सकते हैं।</string>
     <string name="setup_disclosure">फ़ीड की पहचान कैसे होती है</string>
-    <string name="setup_disclosure_body">Instagram और YouTube में Reels और Shorts की स्क्रीन पहचानने के लिए सुलभता की अनुमति चाहिए। यह गाइड पढ़ने से अनुमति नहीं मिलती।</string>
+    <string name="setup_disclosure_body">इस संस्करण में आप सुरक्षा की सेटिंग चुन सकते हैं और ऐप देख सकते हैं। यह सुलभता की अनुमति नहीं माँगता।</string>
     <string name="setup_service">सुलभता सेटअप</string>
     <string name="setup_service_body">इस संस्करण में फ़ीड सुरक्षा अभी उपलब्ध नहीं है। आप गाइड पूरी करके सुरक्षा बंद रहते हुए ऐप देख सकते हैं।</string>
     <string name="setup_guides">डिवाइस की सेटिंग्स</string>
@@ -15,6 +15,7 @@
     <string name="setup_retry">फिर कोशिश करें</string>
     <string name="setup_skip_tips">सुझाव छोड़ें और पूरा करें</string>
     <string name="battery_optimised">Unreel के लिए बैटरी ऑप्टिमाइज़ेशन चालू है</string>
+    <string name="battery_status_unknown">Unreel बैटरी ऑप्टिमाइज़ेशन की स्थिति नहीं पढ़ सका</string>
     <string name="battery_exempt">Unreel को बैटरी ऑप्टिमाइज़ेशन से छूट मिली है</string>
     <string name="battery_open_settings">बैटरी ऑप्टिमाइज़ेशन की सेटिंग्स खोलें</string>
     <string name="battery_learn_more">ब्राउज़र में डिवाइस की गाइड पढ़ें</string>

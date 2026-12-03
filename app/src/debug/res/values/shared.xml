@@ -4,4 +4,5 @@
     <string name="shared_body">Allow one opens this clip in the standard YouTube player. When the exception is off or a focus window is active, the link opens in Shorts with your usual protection.</string>
     <string name="shared_play">Open in YouTube</string>
     <string name="shared_error">Could not open the video. Check that YouTube is installed and try again.</string>
+    <string name="shared_policy_error">Could not read protection settings. Try again.</string>
 </resources>

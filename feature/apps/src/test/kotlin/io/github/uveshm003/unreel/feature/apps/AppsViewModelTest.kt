@@ -48,11 +48,11 @@ class AppsViewModelTest {
                 )
                 vm.refreshInstalled()
                 assertEquals(setOf(instagram), awaitItem().installed)
-                vm.setLevel(instagram, ProtectionLevel.Budget)
+                vm.save(instagram, PolicyEdit.Level(ProtectionLevel.Budget))
                 assertEquals(ProtectionLevel.Budget, awaitItem().policies.getValue(instagram.packageName).level)
-                vm.setBudget(instagram, 35)
+                vm.save(instagram, PolicyEdit.Budget(35))
                 assertEquals(35, awaitItem().policies.getValue(instagram.packageName).dailyBudgetMinutes)
-                vm.setAllowOne(instagram, false)
+                vm.save(instagram, PolicyEdit.AllowOne(false))
                 val last = awaitItem()
                 assertFalse(last.policies.getValue(instagram.packageName).allowOneBlockScroll)
                 assertEquals(
@@ -66,7 +66,7 @@ class AppsViewModelTest {
     }
 
     @Test
-    fun readCanBeRetriedAndRejectionsAreOneOff() = runTest {
+    fun readCanBeRetriedAndValidationKeepsTheStoredBudget() = runTest {
         repo.readFails = true
         val vm = AppsViewModel(repo, InstalledApps(context, main.testDispatcher))
         try {
@@ -74,12 +74,34 @@ class AppsViewModelTest {
             repo.readFails = false
             vm.retry()
             assertFalse(vm.uiState.value.readFailed)
-            vm.errors.test {
-                vm.setBudget(instagram, 241)
-                assertEquals(R.string.apps_invalid_budget, awaitItem())
-                expectNoEvents()
-            }
+            val invalid = PolicyEdit.Budget(241)
+            vm.save(instagram, invalid)
+            assertEquals(
+                FailedPolicyEdit(instagram, invalid, R.string.apps_invalid_budget),
+                vm.uiState.value.failedEdits.single(),
+            )
             assertEquals(15, vm.uiState.value.policies.getValue(instagram.packageName).dailyBudgetMinutes)
+        } finally {
+            vm.viewModelScope.cancel()
+        }
+    }
+
+    @Test
+    fun aFailedWriteRetainsItsValueUntilThatSettingIsSaved() = runTest {
+        val vm = AppsViewModel(repo, InstalledApps(context, main.testDispatcher))
+        try {
+            val budget = PolicyEdit.Budget(35)
+            repo.budgetWriteFails = true
+            vm.save(instagram, budget)
+            val failure = vm.uiState.value.failedEdits.single()
+            assertEquals(FailedPolicyEdit(instagram, budget, R.string.apps_save_failed), failure)
+            vm.save(instagram, PolicyEdit.AllowOne(false))
+            vm.save(ProtectedApp.YouTube, PolicyEdit.Level(ProtectionLevel.Pause))
+            assertEquals(listOf(failure), vm.uiState.value.failedEdits)
+            repo.budgetWriteFails = false
+            vm.save(failure.app, failure.edit)
+            assertTrue(vm.uiState.value.failedEdits.isEmpty())
+            assertEquals(35, vm.uiState.value.policies.getValue(instagram.packageName).dailyBudgetMinutes)
         } finally {
             vm.viewModelScope.cancel()
         }
@@ -93,11 +115,13 @@ class AppsViewModelTest {
             },
         )
         var readFails = false
+        var budgetWriteFails = false
         override val settings = flow {
             if (readFails) throw IOException()
             emitAll(values)
         }
         override suspend fun setBudget(packageName: String, minutes: Int): Outcome<Unit, ProtectionChangeError> {
+            if (budgetWriteFails) throw IOException()
             if (minutes !in AppProtection.budgetRange) return Outcome.Failure(ProtectionChangeError.InvalidBudget)
             return update(packageName) { it.copy(dailyBudgetMinutes = minutes) }
         }

@@ -4,4 +4,5 @@
     <string name="shared_body">एक की अनुमति होने पर यह क्लिप YouTube के सामान्य प्लेयर में खुलती है। छूट बंद होने या फ़ोकस अवधि में यह आपकी चुनी हुई सुरक्षा के साथ Shorts में खुलती है।</string>
     <string name="shared_play">YouTube में खोलें</string>
     <string name="shared_error">वीडियो नहीं खुला। जाँचें कि YouTube इंस्टॉल है और फिर कोशिश करें।</string>
+    <string name="shared_policy_error">सुरक्षा सेटिंग पढ़ी नहीं जा सकीं। फिर कोशिश करें।</string>
 </resources>

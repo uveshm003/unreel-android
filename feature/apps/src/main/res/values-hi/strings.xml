@@ -10,6 +10,7 @@
     <string name="apps_budget_range">मिनट (1–240)</string>
     <string name="apps_allow_one">%1$s में एक वीडियो देखने दें</string>
     <string name="apps_allow_one_body">शेयर किया गया छोटा वीडियो देखने दें। अगले वीडियो पर स्वाइप करने पर सुरक्षा लागू करें।</string>
+    <string name="apps_on">चालू</string>
     <string name="apps_off">बंद</string>
     <string name="apps_pause">विराम</string>
     <string name="apps_level_budget">दैनिक सीमा</string>
@@ -21,6 +22,8 @@
     <string name="apps_save">सहेजें</string>
     <string name="apps_invalid_budget">1 से 240 मिनट तक की सीमा दर्ज करें।</string>
     <string name="apps_save_failed">बदलाव सहेजा नहीं जा सका।</string>
+    <string name="apps_field_error">%1$s। %2$s</string>
+    <string name="apps_retry_setting">%1$s (%2$s) फिर से सहेजें</string>
     <string name="apps_load_failed">सुरक्षा सेटिंग्स लोड नहीं हो सकीं।</string>
     <string name="apps_retry">फिर कोशिश करें</string>
     <string name="apps_youtube_allow_one">सुरक्षा लागू करने से पहले एक साझा क्लिप की अनुमति दें।</string>

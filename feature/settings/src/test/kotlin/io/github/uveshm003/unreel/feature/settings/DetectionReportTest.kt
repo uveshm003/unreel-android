@@ -18,7 +18,7 @@ class DetectionReportTest {
     fun prefilledValuesRoundTripAndMatchTheCheckedInForm() {
         val version = "42.0+beta & #1"
         val device = "A/B #5, Android 17"
-        val uri = DetectionReport(ReportApp.YouTube, version, "v1 + dev", device).issueUrl()
+        val uri = DetectionReport(ReportApp.YouTube, ReportDetails(version, "v1 + dev", device)).issueUrl()
         assertEquals("https", uri.scheme)
         assertEquals("github.com", uri.host)
         assertEquals("/uveshm003/unreel-android/issues/new", uri.path)
@@ -36,7 +36,7 @@ class DetectionReportTest {
 
     @Test
     fun missingVersionIsLeftForTheReporterToFillIn() {
-        val uri = DetectionReport(ReportApp.Other, null, "1.2", "Device").issueUrl()
+        val uri = DetectionReport(ReportApp.Other, ReportDetails(null, "1.2", "Device")).issueUrl()
         assertEquals("Other", uri.getQueryParameter("app"))
         assertNull(uri.getQueryParameter("app_version"))
     }

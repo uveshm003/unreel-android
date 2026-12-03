@@ -9,6 +9,8 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.data)
     implementation(projects.core.detection)
+    testImplementation(testFixtures(projects.core.common))
+    testImplementation(libs.androidx.dataStore.preferences)
     testImplementation(libs.robolectric)
     testImplementation(libs.androidx.test.core)
 }

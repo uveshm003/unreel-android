@@ -1,7 +1,7 @@
 # Unreel
 
-**Block the feed, not the app.** Unreel is an Android app that stops Instagram Reels and YouTube Shorts
-from pulling you into endless scrolling, while DMs, search, normal videos and uploads keep working.
+Unreel helps you limit time spent in short-form feeds on Android. The debug preview supports YouTube Shorts.
+You can keep using YouTube for search, uploads and regular videos.
 
 > **Status:** early development. See the [roadmap](#roadmap) and the
 > [milestones](https://github.com/uveshm003/unreel-android/milestones). Not on Google Play yet.
@@ -10,7 +10,9 @@ from pulling you into endless scrolling, while DMs, search, normal videos and up
 
 The debug APK includes an opt-in Shorts blocker for YouTube **21.18.164** (`1561170057`) and **21.46.522** (`1561314006`). After onboarding, **Apps** checks the installed YouTube build against the bundled detection rule. Unsupported builds show their installed version and build number. On a supported install, tap **Set up Shorts protection**, read the disclosure, and choose **I agree**. Open Android accessibility settings and enable **Unreel Shorts protection**. If Android marks the switch as restricted, tap **Accessibility switch unavailable?** in Unreel for device-specific steps and a shortcut to its App info page. The Apps screen shows when the service connects. Return to Apps and tap **Turn off Shorts protection** to stop blocking.
 
-Choose **Hard block** to leave Shorts immediately, **Pause** for a ten-second break with an optional five-minute pass, **Budget** for a daily viewing limit, or **Off**. Schedule can raise the mode to Hard block during a daily focus window, including overnight. Home shows today’s time in Shorts, exits and remaining daily budget. Open weekly Insights from the same screen. In Settings you can export them with your preferences or reset the app.
+Choose **Hard block** to leave Shorts immediately, **Pause** for a ten-second break with an optional five-minute pass, **Budget** for a daily viewing limit, or **Off**. In Schedule, choose the days and times when Hard block applies. A Monday 22:00–07:00 window continues into Tuesday morning. Home shows today’s time in Shorts, exits and remaining daily budget. Open Insights from Home to switch between today’s totals and a seven-day breakdown of viewing time and exits. In Settings you can export them with your preferences or reset the app.
+
+To see recorded Shorts activity on your launcher, open **Insights** and tap **Add activity widget**. The widget shows the date, viewing time and exit count. It refreshes when Unreel records a change to the displayed totals, with a periodic launcher refresh as a fallback. Tap it to open Unreel.
 
 To watch one shared clip, share its YouTube Shorts link to **Play with Unreel**, then tap **Open in YouTube**. With Allow one enabled, this opens the clip in the standard player. Opening a link directly in YouTube follows the usual feed rules. Instagram enforcement still needs verified Reels fixtures. The release build does not include the accessibility service.
 
@@ -18,11 +20,10 @@ Build with `./gradlew assembleDebug` or download `unreel-debug-apk` from the int
 
 ## Why
 
-App blockers fail because you still need the rest of those apps. Unreel uses an Android
-AccessibilityService to recognise only the short-form feed surface (the Reels tab, the Shorts player, a
-reel opened from a DM or link) and steps in there. Everything else in the app is left alone.
+A time limit on all of YouTube also cuts off tutorials and search. Unreel uses Android accessibility
+events to recognise the Shorts player so that a daily budget can apply specifically to that feed.
 
-## Features (v1)
+## Version 1 feature targets
 
 - **Feed detection engine.** Detection rules are versioned JSON data, built from real UI dumps and tested
   against sanitised positive *and* negative fixtures (home feed, stories, DMs, explore, normal videos).
@@ -43,13 +44,15 @@ reel opened from a DM or link) and steps in there. Everything else in the app is
 
 Unreel is **on-device only**.
 
-- No `INTERNET` permission. CI fails the build if the merged release manifest ever requests it.
+- No `INTERNET` permission. CI fails the build if either the debug or release manifest requests it.
+- The debug widget uses AndroidX WorkManager. Its merged manifest includes network-state, wake-lock, boot and foreground-service permissions.
 - No analytics, crash reporting SDKs, accounts, ads or backend.
-- The accessibility service only listens to the supported apps. It reads view IDs, class names and
-  content descriptions to recognise a feed. Nothing read from the screen is stored or logged, apart from
-  the minimum needed for detection (which surface is showing and for how long).
-- "Report a detection problem" opens a pre-filled GitHub issue in your browser. You see and edit
-  everything before anything is sent, and Unreel itself sends nothing.
+- Activity totals cover the last seven calendar days. Unreel clears older totals when it next reads or records activity. Android backup and device-transfer rules exclude app data.
+- The debug service receives accessibility events from YouTube. With consent, it checks the window’s
+  layout identifiers, structure and view properties in memory. The stored activity history contains
+  daily viewing time and exit counts. Time spanning local midnight is divided between the two dates.
+- “Report a detection problem” opens a GitHub form in your browser. The link includes the selected app.
+  You can choose to also include software versions and your device model before opening or copying the link.
 
 ## Roadmap
 
@@ -73,6 +76,8 @@ Requirements: JDK 17+ (CI uses 25), Android SDK with platform `android-37.2`.
                                    # Kover coverage and the no-INTERNET privacy check
 ./gradlew recordRoborazziDebug     # re-record screenshot goldens after an intended UI change
 ```
+
+For local memory-leak investigations, build with `./gradlew :app:assembleDebug -Punreel.leakCanary=true`. This adds LeakCanary and its heap-dump tools to that debug build.
 
 ## Architecture
 

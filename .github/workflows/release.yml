@@ -13,6 +13,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - uses: actions/setup-java@v6
         with:
@@ -26,13 +28,20 @@ jobs:
       - name: Version from tag
         id: version
         run: |
-          TAG="${GITHUB_REF_NAME}"
-          NAME="${TAG#v}"
-          IFS=. read -r MAJOR MINOR PATCH <<< "${NAME%%-*}"
-          CODE=$(( MAJOR * 10000 + MINOR * 100 + PATCH ))
-          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
-          echo "name=$NAME" >> "$GITHUB_OUTPUT"
-          echo "code=$CODE" >> "$GITHUB_OUTPUT"
+          # The version code reserves two decimal places each for minor and patch.
+          major='(0|[1-9][0-9]{0,5})'
+          part='(0|[1-9][0-9]?)'
+          suffix='(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?(\+[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?'
+          if [[ ! $GITHUB_REF_NAME =~ ^v${major}\.${part}\.${part}${suffix}$ ]]; then
+            echo "::error::Expected a vMAJOR.MINOR.PATCH release tag with minor and patch below 100."
+            exit 1
+          fi
+          code=$(( BASH_REMATCH[1] * 10000 + BASH_REMATCH[2] * 100 + BASH_REMATCH[3] ))
+          if (( code < 1 || code > 2100000000 )); then
+            echo "::error::Version code is outside the Android release range."
+            exit 1
+          fi
+          printf 'name=%s\ncode=%s\n' "${GITHUB_REF_NAME#v}" "$code" >> "$GITHUB_OUTPUT"
 
       - name: Decode signing keystore (only if secrets exist)
         id: signing
@@ -43,7 +52,8 @@ jobs:
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
-            echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+            umask 077
+            printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "signed=true" >> "$GITHUB_OUTPUT"
           else
             echo "::warning::Signing secrets not set: attaching the debug APK instead of a signed release."
@@ -57,23 +67,31 @@ jobs:
           UNREEL_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           UNREEL_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           UNREEL_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-          VERSION_ARGS: -Punreel.versionName=${{ steps.version.outputs.name }} -Punreel.versionCode=${{ steps.version.outputs.code }}
+          VERSION_NAME: ${{ steps.version.outputs.name }}
+          VERSION_CODE: ${{ steps.version.outputs.code }}
+          SIGNED: ${{ steps.signing.outputs.signed }}
         run: |
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            ./gradlew $VERSION_ARGS :app:checkNoInternetPermission :app:assembleRelease :app:bundleRelease
+          if [ "$SIGNED" = "true" ]; then
+            tasks=(:app:assembleRelease :app:bundleRelease)
           else
-            ./gradlew $VERSION_ARGS :app:checkNoInternetPermission :app:assembleDebug
+            tasks=(:app:assembleDebug)
           fi
+          ./gradlew "-Punreel.versionName=$VERSION_NAME" "-Punreel.versionCode=$VERSION_CODE" :app:checkNoInternetPermission "${tasks[@]}"
+
+      - name: Remove temporary signing file
+        if: always()
+        run: rm -f -- "$RUNNER_TEMP/release.jks"
 
       - name: Collect artifacts
+        env:
+          SIGNED: ${{ steps.signing.outputs.signed }}
         run: |
           mkdir -p dist
-          TAG="${{ steps.version.outputs.tag }}"
-          if [ "${{ steps.signing.outputs.signed }}" = "true" ]; then
-            cp app/build/outputs/apk/release/app-release.apk "dist/unreel-$TAG.apk"
-            cp app/build/outputs/bundle/release/app-release.aab "dist/unreel-$TAG.aab"
+          if [ "$SIGNED" = "true" ]; then
+            cp app/build/outputs/apk/release/app-release.apk "dist/unreel-$GITHUB_REF_NAME.apk"
+            cp app/build/outputs/bundle/release/app-release.aab "dist/unreel-$GITHUB_REF_NAME.aab"
           else
-            cp app/build/outputs/apk/debug/app-debug.apk "dist/unreel-$TAG-debug.apk"
+            cp app/build/outputs/apk/debug/app-debug.apk "dist/unreel-$GITHUB_REF_NAME-debug.apk"
           fi
           (cd dist && sha256sum * > SHA256SUMS)
           ls -l dist
@@ -82,7 +100,6 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          TAG="${{ steps.version.outputs.tag }}"
-          PRERELEASE=""
-          case "$TAG" in v0.*) PRERELEASE="--prerelease" ;; esac
-          gh release create "$TAG" dist/* --title "Unreel $TAG" --generate-notes $PRERELEASE --verify-tag
+          options=(--generate-notes --verify-tag)
+          case "${GITHUB_REF_NAME%%+*}" in v0.*|*-*) options+=(--prerelease) ;; esac
+          gh release create "$GITHUB_REF_NAME" dist/* --title "Unreel $GITHUB_REF_NAME" "${options[@]}"

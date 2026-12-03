@@ -39,7 +39,7 @@ class HomeScreenshotTest : ScreenshotSuite("home") {
         composeRule.onNodeWithText("Daily budget remaining: 0 min").assertExists()
         composeRule.runOnIdle { policy = policy.copy(level = ProtectionLevel.HardBlock) }
         composeRule.onNodeWithText("Daily budget remaining", substring = true).assertDoesNotExist()
-        composeRule.onNodeWithText("View weekly insights").performScrollTo().performClick()
+        composeRule.onNodeWithText("View insights").performScrollTo().performClick()
         assertTrue(insightsOpened)
     }
 }

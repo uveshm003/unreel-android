@@ -1,0 +1,18 @@
+<resources>
+    <string name="widget_name">Shorts की गतिविधि</string>
+    <string name="widget_add">गतिविधि विजेट जोड़ें</string>
+    <string name="widget_add_manually">होम स्क्रीन पर विजेट सूची खोलें और Unreel में Shorts की गतिविधि चुनें।</string>
+    <string name="widget_description">होम स्क्रीन पर Shorts देखने का दर्ज समय और उससे बाहर निकलने की संख्या देखें।</string>
+    <string name="widget_day">%1$s · Shorts</string>
+    <string name="widget_minutes">%1$d मिनट</string>
+    <string name="widget_under_minute">1 मिनट से कम</string>
+    <string name="widget_summary">%1$s। Shorts में बिताया समय: %2$s। %3$s। Unreel खोलें।</string>
+    <string name="widget_unavailable">गतिविधि उपलब्ध नहीं है</string>
+    <string name="widget_error_summary">%1$s। Unreel खोलें।</string>
+    <string name="widget_preview_minutes">12 मिनट</string>
+    <string name="widget_preview_exits">2 बार बाहर निकले</string>
+    <plurals name="widget_exits">
+        <item quantity="one">%1$d बार बाहर निकले</item>
+        <item quantity="other">%1$d बार बाहर निकले</item>
+    </plurals>
+</resources>

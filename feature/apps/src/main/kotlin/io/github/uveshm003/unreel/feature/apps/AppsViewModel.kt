@@ -9,29 +9,28 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import io.github.uveshm003.unreel.core.common.dispatchers.Dispatcher
 import io.github.uveshm003.unreel.core.common.dispatchers.UnreelDispatchers
-import io.github.uveshm003.unreel.core.common.result.Outcome
 import io.github.uveshm003.unreel.core.data.ProtectionChangeError
 import io.github.uveshm003.unreel.core.data.ProtectionSettingsRepository
 import io.github.uveshm003.unreel.core.model.AppProtection
 import io.github.uveshm003.unreel.core.model.ProtectedApp
-import io.github.uveshm003.unreel.core.model.ProtectionLevel
+import java.io.IOException
 import javax.inject.Inject
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
 internal data class AppsUiState(
     val policies: Map<String, AppProtection> = emptyMap(),
     val installed: Set<ProtectedApp>? = null,
     val readFailed: Boolean = false,
+    val failedEdits: List<FailedPolicyEdit> = emptyList(),
 )
 
 internal class InstalledApps @Inject constructor(
@@ -61,8 +60,7 @@ internal class AppsViewModel @Inject constructor(
 ) : ViewModel() {
     private val state = MutableStateFlow(AppsUiState())
     val uiState = state.asStateFlow()
-    private val messages = Channel<Int>(Channel.BUFFERED)
-    val errors = messages.receiveAsFlow()
+    private val writes = Mutex()
     private var reader: Job? = null
     private var packageLookup: Job? = null
 
@@ -73,8 +71,10 @@ internal class AppsViewModel @Inject constructor(
     fun retry() {
         reader?.cancel()
         reader = viewModelScope.launch {
-            repository.settings.catch { state.update { it.copy(readFailed = true) } }
-                .collect { policies -> state.update { it.copy(policies = policies, readFailed = false) } }
+            repository.settings.catch { error ->
+                if (error !is IOException) throw error
+                state.update { it.copy(policies = emptyMap(), readFailed = true) }
+            }.collect { policies -> state.update { it.copy(policies = policies, readFailed = false) } }
         }
     }
 
@@ -90,25 +90,31 @@ internal class AppsViewModel @Inject constructor(
         }
     }
 
-    fun setLevel(app: ProtectedApp, level: ProtectionLevel) = save { repository.setLevel(app.packageName, level) }
-
-    fun setBudget(app: ProtectedApp, minutes: Int) = save { repository.setBudget(app.packageName, minutes) }
-
-    fun setAllowOne(app: ProtectedApp, enabled: Boolean) = save { repository.setAllowOne(app.packageName, enabled) }
-
-    private fun save(write: suspend () -> Outcome<Unit, ProtectionChangeError>) {
+    fun save(app: ProtectedApp, edit: PolicyEdit) {
         viewModelScope.launch {
-            try {
-                when (write().errorOrNull()) {
-                    ProtectionChangeError.InvalidBudget -> messages.send(R.string.apps_invalid_budget)
-                    ProtectionChangeError.UnknownPackage -> messages.send(R.string.apps_save_failed)
-                    null -> Unit
+            writes.withLock {
+                val message = saveError(app, edit)
+                state.update { current ->
+                    val others = current.failedEdits.filterNot { it.app == app && it.edit::class == edit::class }
+                    val failures = if (message == null) others else others + FailedPolicyEdit(app, edit, message)
+                    current.copy(failedEdits = failures)
                 }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                messages.send(R.string.apps_save_failed)
             }
         }
+    }
+
+    private suspend fun saveError(app: ProtectedApp, edit: PolicyEdit): Int? = try {
+        val result = when (edit) {
+            is PolicyEdit.Level -> repository.setLevel(app.packageName, edit.value)
+            is PolicyEdit.Budget -> repository.setBudget(app.packageName, edit.minutes)
+            is PolicyEdit.AllowOne -> repository.setAllowOne(app.packageName, edit.enabled)
+        }
+        when (result.errorOrNull()) {
+            ProtectionChangeError.InvalidBudget -> R.string.apps_invalid_budget
+            ProtectionChangeError.UnknownPackage -> R.string.apps_save_failed
+            null -> null
+        }
+    } catch (_: IOException) {
+        R.string.apps_save_failed
     }
 }

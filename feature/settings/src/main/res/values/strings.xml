@@ -21,7 +21,8 @@
     <string name="settings_browser_error">Could not open the page in a browser.</string>
     <string name="settings_storage_error">Could not read or save appearance preferences.</string>
     <string name="settings_retry">Reload preferences</string>
-    <string name="report_intro">Choose the app. You can review and edit these details on GitHub before submitting a report.</string>
+    <string name="report_intro">Choose the app. Opening GitHub sends the details you select to GitHub in the form link. You can edit the report there before submitting it.</string>
+    <string name="report_include_details">Include device and software versions</string>
     <string name="report_app_version">App version: %1$s</string>
     <string name="report_unknown">Enter on GitHub</string>
     <string name="report_no_browser">A browser could not open the form. Copy the link to open it elsewhere.</string>
@@ -29,8 +30,9 @@
     <string name="report_copy">Copy report link</string>
     <string name="report_other">Other app</string>
     <string name="report_unreel_version">Unreel version: %1$s</string>
+    <string name="settings_export_saving">Saving export…</string>
     <string name="settings_export_done">Export saved</string>
     <string name="settings_export_error">Could not write the export. Choose another location and try again.</string>
     <string name="settings_reset_detail">Erase app settings, protection consent and activity history on this device? Unreel will close.</string>
-    <string name="settings_reset_error">Could not erase app data.</string>
+    <string name="settings_reset_error">Android could not erase Unreel’s data. Try again, or clear storage from Unreel’s app info in Android settings.</string>
 </resources>

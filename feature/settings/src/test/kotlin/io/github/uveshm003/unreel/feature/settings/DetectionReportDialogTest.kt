@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.core.view.drawToBitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
@@ -39,6 +40,9 @@ class DetectionReportDialogTest {
         open.assertIsNotEnabled()
         compose.onNodeWithText("Other app").performClick()
         compose.waitUntil(timeoutMillis = 10_000) { runCatching { open.assertIsEnabled() }.isSuccess }
+        val toggle = compose.onNodeWithText(compose.activity.getString(R.string.report_include_details))
+        toggle.performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 10_000) { runCatching { open.assertIsEnabled() }.isSuccess }
         val activity = compose.activity
         assertEquals(null, shadowOf(activity).peekNextStartedActivity())
         compose.runOnIdle {
@@ -48,6 +52,24 @@ class DetectionReportDialogTest {
         val intent = shadowOf(activity).nextStartedActivity
         assertEquals(Intent.ACTION_VIEW, intent.action)
         assertEquals("Other", intent.data?.getQueryParameter("app"))
+        assertEquals("1.2.3", intent.data?.getQueryParameter("unreel_version"))
+        val device = "Example Phone, Android ${android.os.Build.VERSION.RELEASE}"
+        assertEquals(device, intent.data?.getQueryParameter("device"))
+    }
+
+    @Test
+    fun removingDetailsAfterPreviewLeavesOnlyTheSelectedAppInTheLink() {
+        compose.setContent { DetectionReportDialog("1.2.3") {} }
+        compose.onNodeWithText("YouTube").performClick()
+        val details = compose.onNodeWithText(compose.activity.getString(R.string.report_include_details))
+        val open = compose.onNodeWithText("Open GitHub")
+        details.performScrollTo().performClick()
+        compose.waitUntil(timeoutMillis = 10_000) { runCatching { open.assertIsEnabled() }.isSuccess }
+        details.performScrollTo().performClick()
+        open.performClick()
+        val uri = checkNotNull(shadowOf(compose.activity).nextStartedActivity.data)
+        assertEquals("YouTube", uri.getQueryParameter("app"))
+        assertEquals(setOf("template", "app"), uri.queryParameterNames)
     }
 
     @Test
@@ -68,6 +90,7 @@ class DetectionReportDialogTest {
         compose.waitUntil(timeoutMillis = 10_000) { runCatching { open.assertIsEnabled() }.isSuccess }
         open.performClick()
         compose.onNodeWithText("Copy report link").performClick()
+        assertEquals(setOf("template", "app"), checkNotNull(attempted?.data).queryParameterNames)
         val clip = activity.getSystemService(ClipboardManager::class.java).primaryClip
         assertEquals(checkNotNull(attempted).dataString, checkNotNull(clip).getItemAt(0).text.toString())
     }

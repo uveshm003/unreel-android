@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+enum class ExportStatus { Idle, Saving, Saved, Failed }
+
 data class SettingsUiState(val appearance: Appearance = Appearance(), val storageError: Boolean = false)
 
 @HiltViewModel

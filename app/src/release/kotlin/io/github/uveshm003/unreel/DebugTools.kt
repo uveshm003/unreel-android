@@ -1,6 +1,6 @@
 package io.github.uveshm003.unreel
 
+import android.app.Application
+
 /** Release builds: no debug tooling. */
-internal object DebugTools {
-    fun install() = Unit
-}
+internal fun Application.installDebugTools() = Unit

@@ -21,6 +21,10 @@ import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -43,7 +47,10 @@ fun OnboardingGate(
             }
 
             SetupState.StorageError -> SetupFrame {
-                Text(stringResource(R.string.setup_storage_error))
+                Text(
+                    stringResource(R.string.setup_storage_error),
+                    Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                )
                 PrimaryButton(stringResource(R.string.setup_retry), viewModel::retry)
             }
 
@@ -73,12 +80,13 @@ internal fun SetupScreen(
         SetupStep.Complete -> return
     }
     BackHandler(enabled = step != SetupStep.Welcome) { back(step) }
-    SetupFrame {
+    val stepTitle = stringResource(title)
+    SetupFrame(Modifier.semantics { paneTitle = stepTitle }) {
         Text(
             stringResource(R.string.setup_progress, step.ordinal + 1, SetupStep.Complete.ordinal),
             style = MaterialTheme.typography.labelLarge,
         )
-        EmptyState(stringResource(title), stringResource(body))
+        EmptyState(stepTitle, stringResource(body))
         if (step == SetupStep.Guides) BatteryGuidance()
         val action = if (step == SetupStep.Guides) R.string.setup_finish else R.string.setup_next
         PrimaryButton(stringResource(action), { advance(step) })
@@ -88,8 +96,8 @@ internal fun SetupScreen(
 }
 
 @Composable
-private fun SetupFrame(content: @Composable () -> Unit) {
-    Surface(modifier = Modifier.fillMaxSize()) {
+private fun SetupFrame(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Surface(modifier = modifier.fillMaxSize()) {
         Box(
             modifier = Modifier.safeDrawingPadding().verticalScroll(rememberScrollState()).padding(24.dp),
             contentAlignment = Alignment.Center,

@@ -1,6 +1,7 @@
 package io.github.uveshm003.unreel.ui
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -49,6 +50,8 @@ import io.github.uveshm003.unreel.feature.schedule.ScheduleRoute
 import io.github.uveshm003.unreel.feature.schedule.scheduleScreen
 import io.github.uveshm003.unreel.feature.settings.SettingsRoute
 import io.github.uveshm003.unreel.feature.settings.settingsScreen
+import io.github.uveshm003.unreel.widget.ActivityWidgetAction
+import java.time.DayOfWeek
 import java.time.LocalTime
 
 private val destinations = listOf(HomeRoute, AppsRoute, ScheduleRoute, InsightsRoute, SettingsRoute)
@@ -60,7 +63,9 @@ fun UnreelApp(
     youtubePolicy: AppProtection? = null,
     enableSchedule: (Boolean) -> Unit = {},
     setTime: (Boolean, LocalTime) -> Unit = { _, _ -> },
+    setDays: (Set<DayOfWeek>) -> Unit = {},
     protectionStatus: @Composable () -> Unit = {},
+    readStatus: @Composable (TopLevelDestination) -> Unit = {},
     settingsContent: @Composable () -> Unit,
 ) {
     val currentSummary by rememberUpdatedState(summary)
@@ -92,24 +97,31 @@ fun UnreelApp(
                 DestinationNavigation(layout, navController)
             },
         ) {
-            NavHost(
-                navController,
-                startDestination = HomeRoute,
-                modifier = Modifier.consumeWindowInsets(consumedInsets).safeDrawingPadding(),
-            ) {
-                homeScreen(
-                    today = { currentSummary?.days?.firstOrNull() },
-                    openApps = { navController.selectTab(AppsRoute) },
-                    policy = { currentPolicy },
-                    openInsights = { navController.selectTab(InsightsRoute) },
-                ) { currentStatus() }
-                appsScreen()
-                scheduleScreen({ currentSummary?.window }, enableSchedule, setTime)
-                insightsScreen { currentSummary?.days.orEmpty() }
-                settingsScreen { currentSettings() }
+            Column(Modifier.consumeWindowInsets(consumedInsets).safeDrawingPadding()) {
+                DestinationStatus(navController, readStatus)
+                NavHost(navController, startDestination = HomeRoute) {
+                    homeScreen(
+                        today = { currentSummary?.days?.firstOrNull() },
+                        openApps = { navController.selectTab(AppsRoute) },
+                        policy = { currentPolicy },
+                        openInsights = { navController.selectTab(InsightsRoute) },
+                    ) { currentStatus() }
+                    appsScreen()
+                    scheduleScreen({ currentSummary?.window }, enableSchedule, setTime, setDays)
+                    insightsScreen({ currentSummary?.days }) { ActivityWidgetAction() }
+                    settingsScreen { currentSettings() }
+                }
             }
         }
     }
+}
+
+@Composable
+private fun DestinationStatus(navController: NavHostController, content: @Composable (TopLevelDestination) -> Unit) {
+    val entry by navController.currentBackStackEntryAsState()
+    val active = entry?.destination ?: return
+    val route = destinations.firstOrNull { route -> active.hierarchy.any { it.hasRoute(route::class) } }
+    if (route != null) content(route)
 }
 
 @Composable
