@@ -10,12 +10,12 @@ import androidx.compose.ui.test.performClick
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.rememberNavController
 import io.github.uveshm003.unreel.core.data.FeedDay
-import io.github.uveshm003.unreel.core.testing.ScreenshotSuite
+import io.github.uveshm003.unreel.core.testing.HindiScreenshotSuite
 import java.time.LocalDate
 import org.junit.Test
 import org.robolectric.annotation.Config
 
-class InsightsScreenshotTest : ScreenshotSuite("insights") {
+class InsightsScreenshotTest : HindiScreenshotSuite("insights") {
     private val today = LocalDate.of(2026, 11, 28)
     private var days by mutableStateOf<List<FeedDay>?>(
         listOf(45, 120, 0, 240, 60, 180, 0).mapIndexed { index, seconds ->

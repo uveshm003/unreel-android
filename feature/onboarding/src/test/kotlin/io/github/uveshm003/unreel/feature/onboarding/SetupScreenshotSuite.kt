@@ -18,14 +18,14 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import io.github.uveshm003.unreel.core.model.SetupStep
-import io.github.uveshm003.unreel.core.testing.ScreenshotSuite
+import io.github.uveshm003.unreel.core.testing.HindiScreenshotSuite
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowBuild
 
-abstract class SetupScreenshotSuite(private val step: SetupStep) : ScreenshotSuite("setup_${step.key}") {
+abstract class SetupScreenshotSuite(private val step: SetupStep) : HindiScreenshotSuite("setup_${step.key}") {
     @Composable
     override fun Screen() = SetupScreen(step, advance = {}, back = {}, skipTips = {})
 

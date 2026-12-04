@@ -72,3 +72,14 @@ abstract class ScreenshotSuite(private val name: String) {
         const val PHONE_LIGHT = "w411dp-h891dp-notnight-xxhdpi"
     }
 }
+
+/** Hindi layouts with the largest supported font setting on compact and expanded screens. */
+abstract class HindiScreenshotSuite(name: String) : ScreenshotSuite(name) {
+    @Test
+    @Config(qualifiers = "hi-rIN-w411dp-h891dp-notnight-xxhdpi", fontScale = 2f)
+    fun hindiPhoneLargeText() = capture("hi_phone_large_font", darkTheme = false, fontScale = 2f)
+
+    @Test
+    @Config(qualifiers = "hi-rIN-w1280dp-h800dp-notnight-xhdpi", fontScale = 2f)
+    fun hindiTabletLargeText() = capture("hi_tablet_large_font", darkTheme = false, fontScale = 2f)
+}

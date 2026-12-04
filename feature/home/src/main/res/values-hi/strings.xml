@@ -4,6 +4,6 @@
     <string name="home_manage">सुरक्षित ऐप प्रबंधित करें</string>
     <string name="home_time">आज Shorts में बिताया समय</string>
     <string name="home_exit_count">Unreel ने इतनी बार Shorts बंद किया: %1$d</string>
-    <string name="home_budget_left">आज का बचा हुआ बजट: %1$s</string>
+    <string name="home_budget_left">आज की दैनिक सीमा में बचा समय: %1$s</string>
     <string name="home_insights">आँकड़े देखें</string>
 </resources>

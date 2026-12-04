@@ -20,12 +20,12 @@ import androidx.navigation.compose.rememberNavController
 import io.github.uveshm003.unreel.core.model.AppProtection
 import io.github.uveshm003.unreel.core.model.ProtectedApp
 import io.github.uveshm003.unreel.core.model.ProtectionLevel
-import io.github.uveshm003.unreel.core.testing.ScreenshotSuite
+import io.github.uveshm003.unreel.core.testing.HindiScreenshotSuite
 import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.robolectric.annotation.Config
 
-class AppsScreenshotTest : ScreenshotSuite("apps") {
+class AppsScreenshotTest : HindiScreenshotSuite("apps") {
     @Composable
     override fun Screen() {
         var policies by remember {

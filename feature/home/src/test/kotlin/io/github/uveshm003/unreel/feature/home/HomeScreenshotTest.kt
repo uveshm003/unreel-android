@@ -13,12 +13,12 @@ import io.github.uveshm003.unreel.core.data.FeedDay
 import io.github.uveshm003.unreel.core.model.AppProtection
 import io.github.uveshm003.unreel.core.model.ProtectedApp
 import io.github.uveshm003.unreel.core.model.ProtectionLevel
-import io.github.uveshm003.unreel.core.testing.ScreenshotSuite
+import io.github.uveshm003.unreel.core.testing.HindiScreenshotSuite
 import java.time.LocalDate
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-class HomeScreenshotTest : ScreenshotSuite("home") {
+class HomeScreenshotTest : HindiScreenshotSuite("home") {
     private var day by mutableStateOf(FeedDay(LocalDate.of(2026, 11, 28), 3, 150_000))
     private var policy by mutableStateOf(AppProtection(ProtectedApp.YouTube.packageName, ProtectionLevel.Budget, 10))
     private var insightsOpened = false
