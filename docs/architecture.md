@@ -130,6 +130,7 @@ graph TD
     app --> feature_settings
     app --> service_accessibility
     app --> widget
+    benchmark --> core_detection
     core_data --> core_common
     core_data --> core_database
     core_data --> core_datastore

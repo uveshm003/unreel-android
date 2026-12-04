@@ -6,7 +6,7 @@ import io.github.uveshm003.unreel.core.detection.NodeBounds
 import io.github.uveshm003.unreel.core.detection.NodeSnapshot
 
 /** Drops incomplete windows. Only structural fields used by the shipped rule are read. */
-internal class WindowSnapshot(private val limit: Int = 512, private val depthLimit: Int = 40) {
+class WindowSnapshot(private val limit: Int = 512, private val depthLimit: Int = 40) {
     fun read(root: AccessibilityNodeInfo): NodeSnapshot? = Capture(root.packageName?.toString()).node(root, 0)
 
     private inner class Capture(private val packageName: String?) {
