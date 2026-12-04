@@ -32,3 +32,9 @@ Times are microseconds per operation. P95 is the nearest-rank 95th percentile of
 | YouTube 21.46.522 regular | 6.88 | 7.79 | 2 |
 | YouTube 21.46.522 shorts | 1.33 | 1.41 | 3 |
 | Synthetic window snapshot | 32.55 | 51.16 | 1161 |
+
+## Debug event timing
+
+The accessibility service groups content-change callbacks into 200 ms windows and processes the latest observation in each window. A window change or scroll cancels pending content delivery and enters the worker queue immediately. Turning off the service discards pending callbacks. Policy updates and scheduled budget checks can request an immediate recheck.
+
+While testing an opted-in device, use `adb logcat -s UnreelTiming:D`. Each line reports the median and nearest-rank p95 wall-clock processing time in microseconds for 100 completed worker observations. The interval starts after dequeue and includes any storage reads, snapshot traversal, policy evaluation and action dispatch performed by that observation. The timer records no screen content.

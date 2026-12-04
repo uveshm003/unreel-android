@@ -45,6 +45,7 @@ internal class UnreelAccessibilityService : AccessibilityService() {
     @Dispatcher(UnreelDispatchers.IO)
     lateinit var io: CoroutineDispatcher
     private var incoming: Channel<WindowEvent?>? = null
+    private var batch: ContentEventBatch? = null
     private var worker: Job? = null
     private var latest: WindowEvent? = null
     private val generation = AtomicLong()
@@ -74,6 +75,7 @@ internal class UnreelAccessibilityService : AccessibilityService() {
                 addAction(Intent.ACTION_TIMEZONE_CHANGED)
             },
         )
+        batch = ContentEventBatch(CoroutineScope(Dispatchers.Main.immediate), { events.trySend(it) })
         incoming = events
         preview.connectionChanged(true)
         worker = CoroutineScope(io).launch {
@@ -89,6 +91,7 @@ internal class UnreelAccessibilityService : AccessibilityService() {
     }
 
     private suspend fun consume(events: Channel<WindowEvent?>): Unit = coroutineScope {
+        val timing = EventTiming()
         var monitor: Job? = null
         var canActAt = 0L
         var deadline: Job? = null
@@ -108,7 +111,7 @@ internal class UnreelAccessibilityService : AccessibilityService() {
 
                     now < canActAt -> FeedAction.Allow(canActAt - now)
 
-                    else -> handleSafely(event, now)
+                    else -> timing.measure { handleSafely(event, now) }
                 }
                 when (action) {
                     is FeedAction.Allow -> deadline = launch(Dispatchers.Main.immediate) {
@@ -222,20 +225,21 @@ internal class UnreelAccessibilityService : AccessibilityService() {
         if (event.windowId != latest?.window || kind == DetectionEvent.WindowStateChanged) {
             generation.incrementAndGet()
         }
-        latest = WindowEvent(ProtectedApp.YouTube, event.windowId, kind, generation.get())
-        incoming?.trySend(latest)
+        val observed = WindowEvent(ProtectedApp.YouTube, event.windowId, kind, generation.get())
+        latest = observed
+        batch?.offer(observed)
     }
 
     private fun recheck() {
         val previous = latest ?: return
         latest = previous.copy(kind = DetectionEvent.ContentChanged)
-        incoming?.trySend(latest)
+        batch?.immediate(latest)
     }
 
     private fun invalidateWindow() {
         generation.incrementAndGet()
         latest = null
-        incoming?.trySend(null)
+        batch?.immediate(null)
     }
 
     override fun onInterrupt() = invalidateWindow()
@@ -255,6 +259,7 @@ internal class UnreelAccessibilityService : AccessibilityService() {
         worker?.cancel()
         incoming?.close()
         incoming = null
+        batch = null
         preview.connectionChanged(false)
     }
 
