@@ -54,3 +54,14 @@ The debug APK loads `com.google.android.youtube.json` from the rules directory. 
 On 2026-11-28, the Samsung SM-S731B running 21.46.522 exposed the visible pager and its visible player child in Shorts. Both landmarks were absent from Home and a regular watch link. On the emulator, a public Shorts link opened via its standard watch URL exposed the regular player instead of the pager. The shared-watch fixture covers that negative case.
 
 The adapter restricts events to YouTube. After local opt-in it checks the package and version before reading a window, rejects incomplete snapshots, and checks the window identity, event generation and consent before invoking Back. The release variant excludes the service and rule asset. An end-to-end physical-device intervention test and Instagram fixtures remain outstanding. [Android accessibility service reference](https://developer.android.com/reference/android/accessibilityservice/AccessibilityService) · [Play accessibility disclosure requirements](https://support.google.com/googleplay/android-developer/answer/10964491)
+
+### Capturing a fixture
+
+Open the exact screen on the device, then run the following from the checkout. For multiple connected devices, set `ANDROID_SERIAL` to the serial shown by `adb devices`.
+
+```sh
+scripts/capture-fixture.sh com.google.android.youtube shorts-tab --positive
+scripts/capture-fixture.sh com.google.android.youtube normal-watch --negative
+```
+
+The optional flag identifies the expected result in the capture message. Use the label in the corresponding positive or negative rule test. The script reads the installed version code, checks that the captured root belongs to the requested package, and writes sanitised JSON under `core/detection/src/test/resources/fixtures/<package>/<versionCode>/<label>.json`. Choose a new label for each capture. Raw UI Automator XML is temporary on both the device and the host.
