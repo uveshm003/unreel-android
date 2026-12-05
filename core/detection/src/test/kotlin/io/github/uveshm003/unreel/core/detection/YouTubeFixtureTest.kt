@@ -22,6 +22,17 @@ class YouTubeFixtureTest {
     }
 
     @Test
+    fun youtube2147483MatchesOnlyTheShortsPlayer() {
+        val build = 1561317016L
+        val viewer = input("shorts", build)
+        assertEquals(DetectedSurface.ShortsPlayer, engine.detect(viewer).surface)
+        assertEquals(DetectionResult.None, engine.detect(viewer.copy(versionCode = build + 1)))
+        for (screen in listOf("home", "regular", "search", "subscriptions", "library")) {
+            assertEquals(DetectionResult.None, engine.detect(input(screen, build)), screen)
+        }
+    }
+
+    @Test
     fun shorts_matches_only_the_captured_version_and_viewer() {
         val viewer = input("shorts")
         assertEquals(DetectedSurface.ShortsPlayer, engine.detect(viewer).surface)
@@ -83,7 +94,7 @@ class YouTubeFixtureTest {
         }
 
         fun snapshot(): NodeSnapshot {
-            check(contentDescription == null)
+            check(contentDescription == null || contentDescription == "[redacted]")
             return NodeSnapshot(
                 viewIdResourceName,
                 className,
