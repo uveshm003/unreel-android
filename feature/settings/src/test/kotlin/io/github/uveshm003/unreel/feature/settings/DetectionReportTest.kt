@@ -18,7 +18,7 @@ class DetectionReportTest {
     fun prefilledValuesRoundTripAndMatchTheCheckedInForm() {
         val version = "42.0+beta & #1"
         val device = "A/B #5, Android 17"
-        val uri = DetectionReport(ReportApp.YouTube, ReportDetails(version, "v1 + dev", device)).issueUrl()
+        val uri = DetectionReport(ReportApp.YouTube, ReportDetails(version, "v1 + dev", device, 42L)).issueUrl()
         assertEquals("https", uri.scheme)
         assertEquals("github.com", uri.host)
         assertEquals("/uveshm003/unreel-android/issues/new", uri.path)
@@ -27,7 +27,9 @@ class DetectionReportTest {
         assertEquals(version, uri.getQueryParameter("app_version"))
         assertEquals("v1 + dev", uri.getQueryParameter("unreel_version"))
         assertEquals(device, uri.getQueryParameter("device"))
-        assertEquals(setOf("template", "app", "app_version", "unreel_version", "device"), uri.queryParameterNames)
+        assertEquals("42", uri.getQueryParameter("last_unsupported_build"))
+        val expected = setOf("template", "app", "app_version", "unreel_version", "device", "last_unsupported_build")
+        assertEquals(expected, uri.queryParameterNames)
         val form = checkNotNull(javaClass.getResource("/detection.yml")).readText()
         val inputFields = Regex("""(?m)^  - type: input\s+id: (\w+)\s*$""").findAll(form)
             .map { it.groupValues[1] }.toSet()

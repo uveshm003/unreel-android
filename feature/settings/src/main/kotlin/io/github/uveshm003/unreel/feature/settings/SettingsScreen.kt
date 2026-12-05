@@ -55,6 +55,7 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     export: (android.net.Uri) -> Unit = {},
     exportStatus: ExportStatus = ExportStatus.Idle,
+    lastUnsupportedBuild: suspend (String) -> Long? = { null },
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
         Box(contentAlignment = Alignment.TopCenter) {
@@ -95,7 +96,7 @@ fun SettingsScreen(
                 LanguageSetting()
                 AboutSettings(version)
                 SectionHeading(R.string.settings_data)
-                ReportProblemAction(version)
+                ReportProblemAction(version, lastUnsupportedBuild)
                 DataActions(exportStatus, export)
             }
         }

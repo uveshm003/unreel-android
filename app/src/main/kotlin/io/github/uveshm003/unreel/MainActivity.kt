@@ -6,14 +6,18 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
+import io.github.uveshm003.unreel.core.data.UnsupportedBuilds
 import io.github.uveshm003.unreel.feature.onboarding.OnboardingGate
 import io.github.uveshm003.unreel.feature.settings.SettingsScreen
 import io.github.uveshm003.unreel.feature.settings.SettingsViewModel
 import io.github.uveshm003.unreel.ui.ActivityReadNotice
 import io.github.uveshm003.unreel.ui.UnreelApp
+import javax.inject.Inject
 
 @AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+    @Inject lateinit var unsupportedBuilds: UnsupportedBuilds
+
     private val activity by viewModels<ActivityViewModel>()
     private val settings by viewModels<SettingsViewModel>()
 
@@ -52,6 +56,7 @@ class MainActivity : AppCompatActivity() {
                         settings::retry,
                         export = activity::export,
                         exportStatus = exportStatus,
+                        lastUnsupportedBuild = unsupportedBuilds::last,
                     )
                 }
             }

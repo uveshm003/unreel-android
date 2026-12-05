@@ -35,4 +35,5 @@
     <string name="settings_export_error">Could not write the export. Choose another location and try again.</string>
     <string name="settings_reset_detail">Erase app settings, protection consent and activity history on this device? Unreel will close.</string>
     <string name="settings_reset_error">Android could not erase Unreel’s data. Try again, or clear storage from Unreel’s app info in Android settings.</string>
+    <string name="report_last_unsupported">Last unsupported build: %1$s</string>
 </resources>

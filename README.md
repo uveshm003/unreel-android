@@ -52,7 +52,7 @@ Unreel is **on-device only**.
   layout identifiers, structure and view properties in memory. The stored activity history contains
   daily viewing time and exit counts. Time spanning local midnight is divided between the two dates.
 - “Report a detection problem” opens a GitHub form in your browser. The link includes the selected app.
-  You can choose to also include software versions and your device model before opening or copying the link.
+  Compatibility checks keep the last unsupported YouTube build number on this device. If you include technical details, the preview shows that number when available, the installed software versions and your device model before you open or copy the link.
 
 ## Roadmap
 

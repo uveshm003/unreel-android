@@ -10,7 +10,12 @@ internal enum class ReportApp(val formValue: String, val packageName: String?) {
     Other("Other", null),
 }
 
-internal data class ReportDetails(val appVersion: String?, val unreelVersion: String, val device: String)
+internal data class ReportDetails(
+    val appVersion: String?,
+    val unreelVersion: String,
+    val device: String,
+    val lastUnsupportedBuild: Long? = null,
+)
 
 internal data class DetectionReport(val app: ReportApp, val details: ReportDetails? = null) {
     fun issueUrl(): Uri = Uri.parse("https://github.com/uveshm003/unreel-android/issues/new").buildUpon()
@@ -21,6 +26,9 @@ internal data class DetectionReport(val app: ReportApp, val details: ReportDetai
                 if (!it.appVersion.isNullOrBlank()) appendQueryParameter("app_version", it.appVersion)
                 appendQueryParameter("unreel_version", it.unreelVersion)
                 appendQueryParameter("device", it.device)
+                it.lastUnsupportedBuild?.let { build ->
+                    appendQueryParameter("last_unsupported_build", build.toString())
+                }
             }
         }
         .build()

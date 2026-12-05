@@ -59,12 +59,13 @@ class DetectionReportDialogTest {
 
     @Test
     fun removingDetailsAfterPreviewLeavesOnlyTheSelectedAppInTheLink() {
-        compose.setContent { DetectionReportDialog("1.2.3") {} }
+        compose.setContent { DetectionReportDialog("1.2.3", lastUnsupportedBuild = { 42L }) {} }
         compose.onNodeWithText("YouTube").performClick()
         val details = compose.onNodeWithText(compose.activity.getString(R.string.report_include_details))
         val open = compose.onNodeWithText("Open GitHub")
         details.performScrollTo().performClick()
         compose.waitUntil(timeoutMillis = 10_000) { runCatching { open.assertIsEnabled() }.isSuccess }
+        compose.onNodeWithText("Last unsupported build: 42").assertExists()
         details.performScrollTo().performClick()
         open.performClick()
         val uri = checkNotNull(shadowOf(compose.activity).nextStartedActivity.data)

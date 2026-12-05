@@ -33,6 +33,11 @@ body:
       placeholder: "Instagram 410.0.0.42.71"
     validations:
       required: true
+  - type: input
+    id: last_unsupported_build
+    attributes:
+      label: Last unsupported build (optional)
+      description: The numeric build last observed by Unreel for the selected app.
   - type: textarea
     id: screen
     attributes:

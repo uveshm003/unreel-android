@@ -24,6 +24,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -40,21 +41,25 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun ReportProblemAction(version: String) {
+internal fun ReportProblemAction(version: String, lastUnsupportedBuild: suspend (String) -> Long?) {
     var open by rememberSaveable { mutableStateOf(false) }
     TextButton(onClick = { open = true }) { Text(stringResource(R.string.settings_report)) }
-    if (open) DetectionReportDialog(version, onDismiss = { open = false })
+    if (open) DetectionReportDialog(version, lastUnsupportedBuild, onDismiss = { open = false })
 }
 
 @Composable
-internal fun DetectionReportDialog(version: String, onDismiss: () -> Unit) {
+internal fun DetectionReportDialog(
+    version: String,
+    lastUnsupportedBuild: suspend (String) -> Long? = { null },
+    onDismiss: () -> Unit,
+) {
     val context = LocalContext.current
     var app by rememberSaveable { mutableStateOf<ReportApp?>(null) }
     var noBrowser by rememberSaveable { mutableStateOf(false) }
     var includeDetails by rememberSaveable { mutableStateOf(false) }
     val current = app?.let { selected ->
         if (includeDetails) {
-            key(selected, version, context) { reportWithDetails(selected, version) }
+            key(selected, version, context) { reportWithDetails(selected, version, lastUnsupportedBuild) }
         } else {
             DetectionReport(selected)
         }
@@ -102,12 +107,18 @@ internal fun DetectionReportDialog(version: String, onDismiss: () -> Unit) {
 }
 
 @Composable
-private fun reportWithDetails(app: ReportApp, version: String): DetectionReport? {
+private fun reportWithDetails(
+    app: ReportApp,
+    version: String,
+    lastUnsupportedBuild: suspend (String) -> Long?,
+): DetectionReport? {
     val context = LocalContext.current
+    val readBuild by rememberUpdatedState(lastUnsupportedBuild)
     val report by produceState<DetectionReport?>(null, app, version, context) {
         val installed = withContext(Dispatchers.IO) { app.installedVersion(context.packageManager) }
         val device = "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}"
-        value = DetectionReport(app, ReportDetails(installed, version, device))
+        val previous = app.packageName?.let { readBuild(it) }
+        value = DetectionReport(app, ReportDetails(installed, version, device, previous))
     }
     return report
 }
@@ -118,6 +129,7 @@ private fun ReportDetailsPreview(details: ReportDetails) {
         val version = details.appVersion ?: stringResource(R.string.report_unknown)
         Text(stringResource(R.string.report_app_version, version))
         Text(stringResource(R.string.report_unreel_version, details.unreelVersion))
+        details.lastUnsupportedBuild?.let { Text(stringResource(R.string.report_last_unsupported, it.toString())) }
         Text(details.device)
     }
 }

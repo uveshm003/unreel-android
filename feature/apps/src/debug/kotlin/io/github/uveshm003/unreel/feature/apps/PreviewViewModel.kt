@@ -10,7 +10,9 @@ import io.github.uveshm003.unreel.core.common.result.readOnRetry
 import io.github.uveshm003.unreel.core.data.FeedPreviewRepository
 import io.github.uveshm003.unreel.core.data.PreviewCompatibility
 import io.github.uveshm003.unreel.core.data.PreviewDevice
+import io.github.uveshm003.unreel.core.data.UnsupportedBuilds
 import io.github.uveshm003.unreel.core.data.WithdrawalStatus
+import io.github.uveshm003.unreel.core.data.checkYouTubeBuild
 import java.io.IOException
 import javax.inject.Inject
 import kotlinx.coroutines.CoroutineDispatcher
@@ -39,6 +41,7 @@ internal enum class ConsentWriteNotice(val message: Int) {
 internal class PreviewViewModel @Inject constructor(
     private val preview: FeedPreviewRepository,
     private val device: PreviewDevice,
+    private val history: UnsupportedBuilds,
     @Dispatcher(UnreelDispatchers.IO) private val io: CoroutineDispatcher,
 ) : ViewModel() {
     private val readRequests = MutableStateFlow(0)
@@ -62,7 +65,11 @@ internal class PreviewViewModel @Inject constructor(
         refreshJob = viewModelScope.launch {
             status.value =
                 withContext(io) {
-                    PreviewStatus(device.compatibility(), device.serviceEnabled(), device.mayHaveRestrictedSettings())
+                    PreviewStatus(
+                        device.checkYouTubeBuild(history),
+                        device.serviceEnabled(),
+                        device.mayHaveRestrictedSettings(),
+                    )
                 }
         }
     }
