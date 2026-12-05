@@ -6,6 +6,7 @@ import io.github.uveshm003.unreel.core.detection.DetectedSurface
 import io.github.uveshm003.unreel.core.detection.DetectionEngine
 import io.github.uveshm003.unreel.core.detection.DetectionEvent
 import io.github.uveshm003.unreel.core.detection.DetectionInput
+import io.github.uveshm003.unreel.core.detection.MatchConfidence
 import io.github.uveshm003.unreel.core.model.ProtectedApp
 import javax.inject.Inject
 
@@ -29,6 +30,7 @@ internal class FeedGuard @Inject constructor(private val device: AndroidPreviewD
             }
         }
         val input = DetectionInput(event.kind, event.app.packageName, version, tree)
-        return engine.detect(input).surface == DetectedSurface.ShortsPlayer
+        val result = engine.detect(input)
+        return result.surface == DetectedSurface.ShortsPlayer && result.confidence == MatchConfidence.Exact
     }
 }

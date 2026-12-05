@@ -73,6 +73,18 @@ class DetectionEngineTest {
     }
 
     @Test
+    fun fallbackCannotOverrideAKnownVersionOrReviveAnOlderStableRule() {
+        val old = rule(video, "old", range = VersionRange(1, 1)).copy(stableAcrossVersions = true)
+        val current = rule(Matcher.ClassName("Absent"), "current", range = VersionRange(2, 2))
+        val newer = rule(video, "newer", range = VersionRange(3, 3))
+        val unmarked = DetectionEngine(listOf(rules(old, current, newer)))
+        assertEquals(DetectionResult.None, unmarked.detect(input()))
+        val marked = DetectionEngine(listOf(rules(old, current, newer.copy(stableAcrossVersions = true))))
+        assertEquals(DetectionResult.None, marked.detect(input().copy(versionCode = 2)))
+        assertEquals("newer", marked.detect(input()).ruleId)
+    }
+
+    @Test
     fun a_truncated_search_cannot_turn_into_a_positive_even_under_negation() {
         val absent = Matcher.ClassName("Missing")
         val engine =

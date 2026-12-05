@@ -42,7 +42,14 @@ data class ScrollPosition(val source: NodeSnapshot, val firstVisibleItem: Int)
 @Serializable
 enum class DetectedSurface { None, ReelsTab, ReelsViewer, ShortsPlayer }
 
-data class DetectionResult(val surface: DetectedSurface, val isSwipeToNext: Boolean, val ruleId: String?) {
+enum class MatchConfidence { Exact, Fallback }
+
+data class DetectionResult(
+    val surface: DetectedSurface,
+    val isSwipeToNext: Boolean,
+    val ruleId: String?,
+    val confidence: MatchConfidence? = if (ruleId == null) null else MatchConfidence.Exact,
+) {
     companion object {
         val None = DetectionResult(DetectedSurface.None, false, null)
     }

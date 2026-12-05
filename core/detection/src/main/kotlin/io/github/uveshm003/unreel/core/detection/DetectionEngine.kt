@@ -12,7 +12,7 @@ class DetectionEngine(files: List<DetectionRules>) {
     private val byPackage = buildMap {
         for (file in files) {
             require(file.packageName !in this) { "Duplicate rules file for ${file.packageName}" }
-            put(file.packageName, file.rules.sortedByDescending { it.priority })
+            put(file.packageName, PackageRules(file.rules))
         }
     }
 
@@ -20,9 +20,10 @@ class DetectionEngine(files: List<DetectionRules>) {
     @Synchronized
     fun detect(input: DetectionInput): DetectionResult {
         val root = input.root
-        val rules = byPackage[input.packageName].orEmpty()
+        val rules = byPackage[input.packageName]
+        val fallback = rules?.usesFallback(input.versionCode) == true
         val search = Search()
-        val rule = root?.let { search.winningRule(it, rules, input.versionCode) }
+        val rule = if (root == null || rules == null) null else rules.match(search, root, input.versionCode, fallback)
         val position = input.scrollPosition
         val source = rule?.swipeSignal?.source
         val index = if (position != null && source != null && search.matchesSource(position.source, source)) {
@@ -31,9 +32,24 @@ class DetectionEngine(files: List<DetectionRules>) {
             null
         }
         val swiped = tracker.observe(input, rule, index)
-        return if (rule == null) DetectionResult.None else DetectionResult(rule.surface, swiped, rule.id)
+        if (rule == null) return DetectionResult.None
+        val confidence = if (fallback) MatchConfidence.Fallback else MatchConfidence.Exact
+        return DetectionResult(rule.surface, swiped, rule.id, confidence)
     }
 }
+
+private class PackageRules(rules: List<DetectionRule>) {
+    private val ordered = rules.sortedByDescending { it.priority }
+    private val newest = ordered.maxOfOrNull { it.versionCode?.max ?: Long.MAX_VALUE } ?: 0L
+    private val stable = ordered.filter { it.stableAcrossVersions && it.appliesTo(newest) }
+
+    fun usesFallback(version: Long) = version >= 0 && stable.isNotEmpty() && ordered.none { it.appliesTo(version) }
+
+    fun match(search: Search, root: NodeSnapshot, version: Long, fallback: Boolean): DetectionRule? =
+        if (fallback) search.winningRule(root, stable, newest) else search.winningRule(root, ordered, version)
+}
+
+private fun DetectionRule.appliesTo(version: Long) = versionCode == null || version in versionCode
 
 private const val MAX_DEPTH = 32
 private const val NODE_BUDGET = 512
@@ -44,7 +60,7 @@ private class Search {
 
     fun winningRule(root: NodeSnapshot, rules: List<DetectionRule>, versionCode: Long): DetectionRule? {
         for (rule in rules) {
-            val eligible = rule.versionCode == null || versionCode in rule.versionCode
+            val eligible = rule.appliesTo(versionCode)
             if (eligible && visit(root, rule.match, 0, includeDescendants = true)) return rule
             if (incomplete) break
         }

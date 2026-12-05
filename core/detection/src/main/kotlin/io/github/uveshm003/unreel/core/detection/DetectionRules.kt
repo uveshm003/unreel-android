@@ -19,6 +19,7 @@ data class DetectionRule(
     val match: Matcher,
     val versionCode: VersionRange? = null,
     val swipeSignal: SwipeSignal? = null,
+    val stableAcrossVersions: Boolean = false,
 )
 
 @Serializable

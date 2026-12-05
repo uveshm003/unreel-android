@@ -41,6 +41,8 @@ Use exact structural evidence from sanitised fixtures. A snapshot supplies bound
 
 The engine tests each eligible rule against the root and then its descendants in child order. A structural matcher starts from its current candidate node. A detection can visit up to 512 nodes across all candidate rules and explore 32 edges below the root. Nested searches and revisits count toward the same budget. If evaluation needs to go further, the result is `None`. An incomplete search cannot establish a negative condition or justify selecting a lower-priority rule.
 
+A rule can declare `"stableAcrossVersions": true` for structural evidence verified across builds. When an installed version falls outside every range for a package, the engine considers only marked rules covering the newest version in the file. A structural miss on a known version ends the search for that version. Successful results report exact or fallback confidence. All bundled YouTube rules currently require an exact build, and the service requires exact confidence before intervening.
+
 ### Recognising a move to the next item
 
 A `ReelsViewer` or `ShortsPlayer` rule can declare `"swipeSignal": { "source": { "type": "className", "value": "fixture.Pager" } }`. Match the actual scroll event source, using a pager identity verified by fixtures. Supply the event’s monotonic timestamp and its first visible item index when available. A pixel scroll distance, an inner comments list or a change in visible text cannot establish a new item. Use this signal only for pagers with a reliable indexed position.

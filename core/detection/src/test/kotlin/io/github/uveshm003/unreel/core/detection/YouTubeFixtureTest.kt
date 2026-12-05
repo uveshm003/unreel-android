@@ -11,6 +11,22 @@ class YouTubeFixtureTest {
     private val engine = DetectionEngine(listOf(RulesParser.parse(resource("/$pkg.json"))))
 
     @Test
+    fun explicitlyStableRuleReplaysUnknownVersionWithoutMatchingOrdinaryScreens() {
+        val build = 1561317016L
+        val file = RulesParser.parse(resource("/$pkg.json"))
+        val stable = file.rules.map { it.copy(stableAcrossVersions = it.versionCode?.max == build) }
+        val fallback = DetectionEngine(listOf(file.copy(rules = stable)))
+        val viewer = input("shorts", build)
+        assertEquals(MatchConfidence.Exact, fallback.detect(viewer).confidence)
+        val result = fallback.detect(viewer.copy(versionCode = build + 1))
+        assertEquals(DetectedSurface.ShortsPlayer, result.surface)
+        assertEquals(MatchConfidence.Fallback, result.confidence)
+        for (screen in listOf("home", "regular", "search", "subscriptions", "library")) {
+            assertEquals(DetectionResult.None, fallback.detect(input(screen, build).copy(versionCode = build + 1)))
+        }
+    }
+
+    @Test
     fun samsungYouTubeOnlyMatchesShortsOnTheVerifiedBuild() {
         val samsung = 1561314006L
         val viewer = input("shorts", samsung)
