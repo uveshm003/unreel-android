@@ -17,11 +17,27 @@ import org.robolectric.Shadows.shadowOf
 @RunWith(RobolectricTestRunner::class)
 class AndroidPreviewDeviceTest {
     private val context = ApplicationProvider.getApplicationContext<Context>()
-    private val device = AndroidPreviewDevice(context)
+    private val repository = RulesRepository(context)
+    private val device = AndroidPreviewDevice(context, repository)
+
+    @Test
+    fun invalidUnreadableAndMisnamedFilesLeaveTheVerifiedPackageAvailable() {
+        val youtube = ProtectedApp.YouTube.packageName
+        val valid = context.assets.open("rules/$youtube.json").bufferedReader().use { it.readText() }
+        val loaded = loadRules(listOf("malformed.json", "missing.json", "wrong.json", "$youtube.json")) { name ->
+            when (name) {
+                "malformed.json" -> "{"
+                "missing.json" -> throw java.io.IOException()
+                else -> valid
+            }
+        }
+        assertEquals(setOf(youtube), loaded.keys)
+    }
 
     @Test
     fun installingAndUpdatingYouTubeIsComparedWithTheShippedRule() {
-        val verified = checkNotNull(device.rules?.rules?.maxOfOrNull { checkNotNull(it.versionCode?.min) })
+        val rules = repository.byPackage.getValue(ProtectedApp.YouTube.packageName).rules
+        val verified = rules.maxOf { checkNotNull(it.versionCode?.min) }
         assertEquals(PreviewCompatibility.Missing, device.compatibility())
         install(verified)
         assertEquals(PreviewCompatibility.Supported(verified), device.compatibility())

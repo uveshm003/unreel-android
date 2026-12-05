@@ -49,7 +49,7 @@ Within one viewer the first known position establishes a baseline. A newer `View
 
 ### YouTube debug preview
 
-The debug APK loads `com.google.android.youtube.json` from the rules directory. Its first two exact-build rules cover 21.18.164 (`1561170057`) and 21.46.522 (`1561314006`). The first three fixtures were captured from the installed YouTube app on an API 37 emulator on 2026-11-26. They cover the Shorts tab, Home, and an ordinary video opened via a watch link. The fixture export retains structural fields only. All screen text and content descriptions were discarded before writing the fixtures.
+The debug APK loads `assets/rules/com.google.android.youtube.json`. The repository reads the bundled files once on first use by a worker. Invalid, misnamed or unreadable files disable only their own package. Its first two exact-build rules cover 21.18.164 (`1561170057`) and 21.46.522 (`1561314006`). The first three fixtures were captured from the installed YouTube app on an API 37 emulator on 2026-11-26. They cover the Shorts tab, Home, and an ordinary video opened via a watch link. The fixture export retains structural fields only. All screen text and content descriptions were discarded before writing the fixtures.
 
 On 2026-11-28, the Samsung SM-S731B running 21.46.522 exposed the visible pager and its visible player child in Shorts. Both landmarks were absent from Home and a regular watch link. On the emulator, a public Shorts link opened via its standard watch URL exposed the regular player instead of the pager. The shared-watch fixture covers that negative case.
 

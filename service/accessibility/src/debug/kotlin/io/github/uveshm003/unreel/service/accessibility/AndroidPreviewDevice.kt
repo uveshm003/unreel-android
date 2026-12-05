@@ -14,29 +14,18 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import dagger.hilt.components.SingletonComponent
 import io.github.uveshm003.unreel.core.data.PreviewCompatibility
 import io.github.uveshm003.unreel.core.data.PreviewDevice
-import io.github.uveshm003.unreel.core.detection.RulesParser
 import io.github.uveshm003.unreel.core.model.ProtectedApp
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
 @Singleton
-internal class AndroidPreviewDevice @Inject constructor(@ApplicationContext private val context: Context) :
-    PreviewDevice {
+internal class AndroidPreviewDevice @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val repository: RulesRepository,
+) : PreviewDevice {
     private val pkg = ProtectedApp.YouTube.packageName
-    val rules by lazy {
-        try {
-            context.assets.open("$pkg.json").bufferedReader().use { RulesParser.parse(it.readText()) }
-                .takeIf { it.packageName == pkg }
-        } catch (_: IOException) {
-            null
-        } catch (_: IllegalArgumentException) {
-            null
-        }
-    }
-
     override fun compatibility(): PreviewCompatibility {
-        val file = rules ?: return PreviewCompatibility.Unavailable
+        val file = repository.byPackage[pkg] ?: return PreviewCompatibility.Unavailable
         return try {
             val info = context.packageManager.getPackageInfo(pkg, 0)
             val version = info.longVersionCode

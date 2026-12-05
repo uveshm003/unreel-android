@@ -6,10 +6,7 @@ android {
     buildTypes.getByName("debug").isDebuggable = false
     experimentalProperties["android.experimental.self-instrumenting"] = true
     defaultConfig.testInstrumentationRunner = "androidx.benchmark.junit4.AndroidBenchmarkRunner"
-    sourceSets.getByName("main").assets.apply {
-        srcDir(rootProject.file("core/detection/src/test/resources"))
-        srcDir(rootProject.file("core/detection/src/main/rules"))
-    }
+    sourceSets.getByName("debug").assets.srcDir(rootProject.file("core/detection/src/test/resources"))
 }
 
 dependencies {

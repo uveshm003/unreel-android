@@ -23,7 +23,7 @@ class DetectionBenchmark(private val pkg: String, private val version: String, p
     @Test
     fun detect() {
         val assets = InstrumentationRegistry.getInstrumentation().context.assets
-        val engine = DetectionEngine(listOf(RulesParser.parse(assets.read("$pkg.json"))))
+        val engine = DetectionEngine(listOf(RulesParser.parse(assets.read("rules/$pkg.json"))))
         val root = JSONObject(assets.read("fixtures/$pkg/$version/$file")).snapshot()
         val input = DetectionInput(DetectionEvent.ContentChanged, pkg, version.toLong(), root)
         benchmark.measureRepeated { engine.detect(input) }

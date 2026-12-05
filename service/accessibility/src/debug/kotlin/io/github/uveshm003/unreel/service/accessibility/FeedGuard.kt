@@ -11,9 +11,9 @@ import javax.inject.Inject
 
 internal data class WindowEvent(val app: ProtectedApp, val window: Int, val kind: DetectionEvent, val generation: Long)
 
-internal class FeedGuard @Inject constructor(private val device: AndroidPreviewDevice) {
+internal class FeedGuard @Inject constructor(private val device: AndroidPreviewDevice, rules: RulesRepository) {
     private val snapshots = WindowSnapshot()
-    private val engine by lazy { DetectionEngine(listOfNotNull(device.rules)) }
+    private val engine by lazy { DetectionEngine(rules.byPackage.values.toList()) }
 
     fun shouldBlock(event: WindowEvent, activeRoot: () -> AccessibilityNodeInfo?): Boolean {
         val version = (device.compatibility() as? PreviewCompatibility.Supported)?.versionCode ?: return false
