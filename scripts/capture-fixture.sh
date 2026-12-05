@@ -20,7 +20,13 @@ if [[ -z ${ANDROID_SERIAL:-} ]]; then
     export ANDROID_SERIAL
 fi
 [[ $(adb get-state) == device ]] || die 'Selected device is unavailable. Check adb devices.'
-version=$(adb shell dumpsys package "$package" | sed -nE 's/^[[:space:]]*versionCode=([0-9]+).*/\1/p' | head -1)
+installed_version() {
+    # Updated system apps can also list the factory version after the active package.
+    adb shell dumpsys package "$package" | awk '
+        !found && $1 ~ /^versionCode=[0-9]+$/ { sub(/^versionCode=/, "", $1); print $1; found=1 }
+    '
+}
+version=$(installed_version)
 [[ $version =~ ^[0-9]+$ ]] || die "Cannot read versionCode. Is $package installed?"
 dir="$root/core/detection/src/test/resources/fixtures/$package/$version"
 dest="$dir/$label.json"
@@ -38,6 +44,7 @@ trap 'exit 1' HUP INT TERM
 remote=$(adb shell mktemp -d /data/local/tmp/unreel-fixture.XXXXXXXX | tr -d '\r')
 [[ $remote =~ ^/data/local/tmp/unreel-fixture\.[[:alnum:]]+$ ]] || { remote=''; die 'Cannot allocate private device directory.'; }
 adb shell uiautomator dump "$remote/window.xml" >/dev/null
+[[ $(installed_version) == "$version" ]] || die 'App version changed during capture. Retry on the updated app.'
 adb pull "$remote/window.xml" "$tmp/window.xml" >/dev/null
 python3 - "$tmp/window.xml" "$package" <<'PY'
 import sys
