@@ -1,0 +1,19 @@
+<resources>
+    <string name="insights_label">आँकड़े</string>
+    <string name="insights_description">YouTube Shorts की गतिविधि</string>
+    <string name="insights_today">आज</string>
+    <string name="insights_week">पिछले 7 दिन</string>
+    <string name="insights_time">Shorts में बिताया समय</string>
+    <string name="insights_by_day">हर दिन का विवरण</string>
+    <string name="insights_empty_week">पिछले 7 दिनों में Shorts की कोई गतिविधि दर्ज नहीं हुई।</string>
+    <string name="insights_empty_today">आज Shorts की कोई गतिविधि दर्ज नहीं हुई।</string>
+    <string name="insights_day">%1$s · %2$s</string>
+    <plurals name="insights_exits">
+        <item quantity="one">Unreel ने %1$d बार Shorts बंद किया</item>
+        <item quantity="other">Unreel ने %1$d बार Shorts बंद किया</item>
+    </plurals>
+    <plurals name="insights_exit_count">
+        <item quantity="one">%1$d बार बंद</item>
+        <item quantity="other">%1$d बार बंद</item>
+    </plurals>
+</resources>

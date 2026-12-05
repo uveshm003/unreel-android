@@ -1,0 +1,5 @@
+<resources>
+    <string name="setup_welcome_body">Unreel से आप YouTube Shorts देखने का समय सीमित कर सकते हैं। YouTube पर खोज और बाकी वीडियो पहले की तरह उपलब्ध रहते हैं।</string>
+    <string name="setup_disclosure_body">YouTube के समर्थित संस्करणों में Unreel, Shorts प्लेयर पहचानने के लिए Android की सुलभता अनुमति का उपयोग करता है। सेटअप के बाद आप तय करते हैं कि यह सुविधा चालू करनी है या नहीं।</string>
+    <string name="setup_service_body">सेटअप के बाद वैकल्पिक Shorts सुरक्षा आज़माने के लिए ऐप्स खोलें। Android की सुलभता सेटिंग खोलने से पहले वहाँ जानकारी पढ़ें।</string>
+</resources>

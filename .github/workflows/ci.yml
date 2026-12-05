@@ -32,7 +32,7 @@ jobs:
       - name: ciCheck + assembleDebug
         run: ./gradlew ciCheck assembleDebug
 
-      - name: Privacy check (no INTERNET in the merged release manifest)
+      - name: Privacy check (no INTERNET in debug or release)
         run: ./gradlew :app:checkNoInternetPermission
 
       - name: Upload debug APK

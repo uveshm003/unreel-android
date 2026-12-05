@@ -17,34 +17,73 @@ Data (:core:data repositories)                           the single source of tr
 Sources (:core:database Room, :core:datastore DataStore, platform managers)
 ```
 
-The accessibility side follows the same rule: **the service is thin.**
+## Detection pipeline
 
+The following sequence describes the planned service. Feature screens and the service share the same
+repository contracts. A change to the Apps screen therefore reaches the next policy decision without
+restarting the service.
+
+```mermaid
+sequenceDiagram
+    participant UI as Settings screen
+    participant Repo as Protection repository
+    participant OS as Android
+    participant S as Accessibility service
+    participant D as Detection engine
+    participant P as Intervention policy
+    UI->>Repo: Request a protection change
+    Repo->>Repo: Validate lock and write in one transaction
+    Repo-->>S: Emit updated policy settings
+    OS->>S: Accessibility event
+    S->>S: Filter supported package and event type, coalesce updates
+    S->>S: Take a bounded snapshot of the current window
+    S->>D: Match immutable snapshot against package rules
+    D-->>S: Surface and swipe classification
+    S->>P: Evaluate classification against current settings and budget
+    P-->>S: Requested intervention
+    S->>S: Confirm window and decision are still current
+    S->>OS: Perform action when an intervention is required
 ```
-AccessibilityEvent ──► :service:accessibility ──► NodeSnapshot ──► :core:detection ──► DetectedSurface
-   (filtered by package     builds a capped,            (pure Kotlin,            + isSwipeToNext
-    and event type,         debounced snapshot          rules are JSON data)          │
-    debounced)                                                                        ▼
-                         action executor ◄── injected policy (protection level, budget, schedule, lock)
-                         (BACK / overlay)
-```
+
+### Threading and lifetime
+
+In the debug preview, the main-thread callback coalesces YouTube window events. One worker reads the
+active window and runs detection. A change to consent, the focus window or the YouTube policy prompts
+another check while the viewer is open. Before requesting Back on the main thread, the service checks
+consent, the policy decision and whether the observed viewer is still current. Withdrawing consent
+stops enforcement in the running process before waiting for pending writes. An earlier save cannot
+reactivate protection if the withdrawal fails or is cancelled. If the
+choice cannot be saved, Apps offers a retry and explains how to disable the service in Android settings.
+
+The worker measures elapsed time between observations of the same window. A screen lock, disconnect or
+clock change breaks that interval. Intervals across local midnight contribute to both dates. A single
+DataStore edit saves pending viewing time and confirmed exits together. Reconnecting waits for the
+previous worker to finish its checkpoint.
+
+The debug widget reads the dated totals from DataStore. While a widget is pinned, the process observes
+changes to displayed minutes and exits and coalesces launcher update requests to at most one per minute.
+The widget and open activity screens refresh their totals when Android reports a local date, clock or
+time-zone change. The date receiver is registered only while a consumer is observing.
+Removing the last widget stops the observer. The launcher also requests periodic refreshes. Its picker
+preview uses sample values.
 
 ## Modules
 
 | Module | Responsibility |
 |---|---|
-| `:app` | Activity, navigation host, Hilt application, debug tooling (StrictMode, LeakCanary) |
+| `:app` | Activity, navigation host, Hilt application, debug tooling (StrictMode, opt-in LeakCanary) |
 | `:core:common` | Dispatchers, result types, `Clock`; pure Kotlin |
 | `:core:model` | Plain data types shared across layers; pure Kotlin |
 | `:core:detection` | Feed detection engine: `NodeSnapshot` + rules (JSON) → `DetectedSurface`; pure Kotlin, ≥ 80 % coverage |
-| `:core:database` | Room database (feed sessions, aggregates); schemas exported to `core/database/schemas` |
-| `:core:datastore` | DataStore for settings |
+| `:core:database` | Room database for per-app protection preferences. Schemas live in `core/database/schemas`. |
+| `:core:datastore` | DataStore for appearance, setup, preview consent, focus times and seven days of activity totals |
 | `:core:data` | Repositories over the sources above |
 | `:core:designsystem` | Material 3 theme, typography, core components |
 | `:core:ui` | Shared composables that know about the model |
 | `:core:testing` | Test support: dispatcher rule, fakes, screenshot helpers |
 | `:service:accessibility` | The AccessibilityService, snapshot builder, overlays and actions |
 | `:feature:*` | Screens + ViewModels: onboarding, home, apps, schedule, insights, settings |
-| `:widget` | Glance widget and Quick Settings tile |
+| `:widget` | Debug Glance widget for dated Shorts totals and the launcher pin action in Insights |
 | `:baselineprofile`, `:benchmark` | Baseline Profile generator and macro/microbenchmarks (device only) |
 
 Rules: features never depend on other features. `:core:detection`, `:core:common` and `:core:model` have no
@@ -91,6 +130,7 @@ graph TD
     app --> feature_settings
     app --> service_accessibility
     app --> widget
+    benchmark --> core_detection
     core_data --> core_common
     core_data --> core_database
     core_data --> core_datastore
@@ -100,6 +140,7 @@ graph TD
     core_datastore --> core_model
     core_detection --> core_model
     core_testing --> core_common
+    core_testing --> core_designsystem
     core_testing --> core_model
     core_ui --> core_designsystem
     core_ui --> core_model
@@ -136,5 +177,5 @@ fails if it is out of date).
 
 `./gradlew ciCheck` is exactly what CI runs: Spotless (ktlint + Compose rules), Detekt, Android Lint
 (errors fail), unit and Robolectric tests, Roborazzi screenshot verification, Kover (≥ 80 % for pure
-Kotlin modules, ≥ 60 % overall), the module-graph check and the no-`INTERNET` check on the merged release
-manifest.
+Kotlin modules, ≥ 60 % overall), the module-graph check and the no-`INTERNET` check on the merged debug
+and release manifests.

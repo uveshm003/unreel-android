@@ -1,0 +1,5 @@
+<resources>
+    <string name="setup_welcome_body">Unreel can help you limit time spent in YouTube Shorts. You can still use YouTube for search and regular videos.</string>
+    <string name="setup_disclosure_body">On supported YouTube versions, Unreel uses Android accessibility access to recognise the Shorts player. You choose whether to turn this on after setup.</string>
+    <string name="setup_service_body">After setup, open Apps to try optional Shorts protection. You can read the disclosure there before opening Android accessibility settings.</string>
+</resources>

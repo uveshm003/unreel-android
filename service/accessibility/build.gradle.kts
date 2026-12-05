@@ -9,4 +9,20 @@ dependencies {
     implementation(projects.core.common)
     implementation(projects.core.data)
     implementation(projects.core.detection)
+    testImplementation(testFixtures(projects.core.common))
+    testImplementation(libs.androidx.dataStore.preferences)
+    testImplementation(libs.robolectric)
+    testImplementation(libs.androidx.test.core)
 }
+
+val debugRuleAssets = layout.buildDirectory.dir("generated/ruleAssets/debug")
+val stageDebugRules = tasks.register<Sync>("stageDebugRules") {
+    from(rootProject.file("core/detection/src/main/rules")) {
+        include("*.json")
+        into("rules")
+    }
+    into(debugRuleAssets)
+}
+
+android.sourceSets.getByName("debug").assets.srcDir(debugRuleAssets.get().asFile)
+tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(stageDebugRules) }

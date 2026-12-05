@@ -1,0 +1,16 @@
+<resources>
+    <string name="schedule_label">समय-सारणी</string>
+    <string name="schedule_description">तय समय पर हार्ड ब्लॉक लागू होता है। बाकी समय ऐप का चुना हुआ मोड लागू रहता है।</string>
+    <string name="schedule_daily">फ़ोकस का समय</string>
+    <string name="schedule_start">शुरुआत</string>
+    <string name="schedule_end">समाप्ति</string>
+    <string name="schedule_off">समय-सारणी बंद है।</string>
+    <string name="schedule_all_day">चुने हुए दिनों में पूरे दिन लागू रहता है।</string>
+    <string name="schedule_overnight">अगले दिन सुबह तक लागू रहता है।</string>
+    <string name="schedule_same_day">उसी दिन शुरू और समाप्त होगा।</string>
+    <string name="schedule_repeat">दोहराने के दिन</string>
+    <string name="schedule_every_day">हर दिन</string>
+    <string name="schedule_no_days">कोई दिन नहीं चुना गया</string>
+    <string name="schedule_choose_day">कम से कम एक दिन चुनें।</string>
+    <string name="schedule_save">सहेजें</string>
+</resources>

@@ -1,0 +1,6 @@
+<manifest xmlns:tools="http://schemas.android.com/tools" xmlns:android="http://schemas.android.com/apk/res/android">
+    <application>
+        <service android:name="io.github.uveshm003.unreel.service.accessibility.UnreelAccessibilityService" tools:node="remove" />
+        <activity android:name=".SnapshotBenchmarkActivity" android:exported="false" />
+    </application>
+</manifest>

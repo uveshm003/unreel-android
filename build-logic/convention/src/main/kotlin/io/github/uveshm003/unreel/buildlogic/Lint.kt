@@ -7,6 +7,7 @@ import org.gradle.api.Project
 
 internal fun Project.configureLint(lint: Lint) = with(lint) {
     abortOnError = true
+    error.add("MissingTranslation")
     checkDependencies = false
     checkReleaseBuilds = false
     explainIssues = false

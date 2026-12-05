@@ -1,0 +1,16 @@
+<!-- A single accessible action for the card, including values hidden by a compact layout. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_action"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_surface"
+    android:focusable="true"
+    android:foreground="?android:attr/selectableItemBackground"
+    android:importantForAccessibility="yes">
+
+    <FrameLayout
+        android:id="@+id/widget_content"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:importantForAccessibility="noHideDescendants" />
+</FrameLayout>

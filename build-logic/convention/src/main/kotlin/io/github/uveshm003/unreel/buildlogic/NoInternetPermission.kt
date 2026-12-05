@@ -20,7 +20,7 @@ private const val ANDROID_NS = "http://schemas.android.com/apk/res/android"
 private val FORBIDDEN_PERMISSIONS = setOf("android.permission.INTERNET")
 
 /**
- * Unreel is on-device only: the merged *release* manifest must never request INTERNET.
+ * Unreel is on-device only: the merged application manifest must never request INTERNET.
  * If a dependency adds it, the build fails. Do not strip it with `tools:node="remove"`;
  * raise it on the issue instead (docs/PROJECT_BRIEF.md §3).
  */
@@ -35,9 +35,12 @@ abstract class CheckNoInternetPermissionTask : DefaultTask() {
 
     @TaskAction
     fun check() {
-        val factory = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+        val factory = DocumentBuilderFactory.newInstance().apply {
+            isNamespaceAware = true
+            setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+        }
         val document = factory.newDocumentBuilder().parse(mergedManifest.get().asFile)
-        val requested = listOf("uses-permission", "uses-permission-sdk-23").flatMap { tag ->
+        val requested = listOf("uses-permission", "uses-permission-sdk-23", "uses-permission-sdk-m").flatMap { tag ->
             val nodes = document.getElementsByTagName(tag)
             (0 until nodes.length).map { i ->
                 nodes.item(i).attributes.getNamedItemNS(ANDROID_NS, "name")?.nodeValue.orEmpty()
@@ -46,7 +49,7 @@ abstract class CheckNoInternetPermissionTask : DefaultTask() {
         val violations = requested.filter { it in FORBIDDEN_PERMISSIONS }
         if (violations.isNotEmpty()) {
             throw GradleException(
-                "Privacy check failed: the merged release manifest requests $violations. " +
+                "Privacy check failed: the merged manifest requests $violations. " +
                     "Unreel must never have network access. Find the dependency that adds it " +
                     "(build/intermediates/merged_manifest/) and raise it on the issue instead of stripping it.",
             )
@@ -58,10 +61,10 @@ abstract class CheckNoInternetPermissionTask : DefaultTask() {
 internal fun Project.registerNoInternetPermissionCheck() {
     val aggregate = tasks.register("checkNoInternetPermission") {
         group = "verification"
-        description = "Fails if a release manifest requests android.permission.INTERNET."
+        description = "Fails if an application manifest requests android.permission.INTERNET."
     }
     extensions.configure<ApplicationAndroidComponentsExtension> {
-        onVariants(selector().withBuildType("release")) { variant ->
+        onVariants(selector().all()) { variant ->
             val name = "check${variant.name.replaceFirstChar(Char::titlecase)}NoInternetPermission"
             val check = tasks.register<CheckNoInternetPermissionTask>(name) {
                 group = "verification"

@@ -1,0 +1,9 @@
+<resources>
+    <string name="home_label">Home</string>
+    <string name="home_description">Shorts protection</string>
+    <string name="home_manage">Manage protected apps</string>
+    <string name="home_time">Time in Shorts today</string>
+    <string name="home_exit_count">Times Unreel closed Shorts: %1$d</string>
+    <string name="home_budget_left">Daily budget remaining: %1$s</string>
+    <string name="home_insights">View insights</string>
+</resources>

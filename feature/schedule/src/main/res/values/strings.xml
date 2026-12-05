@@ -1,0 +1,16 @@
+<resources>
+    <string name="schedule_label">Schedule</string>
+    <string name="schedule_description">Use Hard block during your focus window. Outside these hours, your selected app mode applies.</string>
+    <string name="schedule_daily">Focus window</string>
+    <string name="schedule_start">Starts at</string>
+    <string name="schedule_end">Ends at</string>
+    <string name="schedule_off">Schedule is off.</string>
+    <string name="schedule_all_day">Applies all day on the selected days.</string>
+    <string name="schedule_overnight">Continues into the following morning.</string>
+    <string name="schedule_same_day">Starts and ends on the same day.</string>
+    <string name="schedule_repeat">Repeat on</string>
+    <string name="schedule_every_day">Every day</string>
+    <string name="schedule_no_days">No days selected</string>
+    <string name="schedule_choose_day">Select at least one day.</string>
+    <string name="schedule_save">Save</string>
+</resources>
