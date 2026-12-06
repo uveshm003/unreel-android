@@ -5,8 +5,8 @@ plugins {
 
 // Glance home-screen widget + Quick Settings tile.
 dependencies {
-    debugImplementation(libs.androidx.core.ktx)
-    debugImplementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.core.ktx)
+    implementation(libs.androidx.glance.appwidget)
     implementation(projects.core.data)
     implementation(projects.core.designsystem)
     testImplementation(libs.androidx.test.core)

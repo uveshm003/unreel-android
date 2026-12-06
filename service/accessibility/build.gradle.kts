@@ -15,14 +15,14 @@ dependencies {
     testImplementation(libs.androidx.test.core)
 }
 
-val debugRuleAssets = layout.buildDirectory.dir("generated/ruleAssets/debug")
-val stageDebugRules = tasks.register<Sync>("stageDebugRules") {
+val ruleAssets = layout.buildDirectory.dir("generated/ruleAssets/main")
+val stageRules = tasks.register<Sync>("stageRules") {
     from(rootProject.file("core/detection/src/main/rules")) {
         include("*.json")
         into("rules")
     }
-    into(debugRuleAssets)
+    into(ruleAssets)
 }
 
-android.sourceSets.getByName("debug").assets.srcDir(debugRuleAssets.get().asFile)
-tasks.matching { it.name == "preDebugBuild" }.configureEach { dependsOn(stageDebugRules) }
+android.sourceSets.getByName("main").assets.srcDir(ruleAssets.get().asFile)
+tasks.matching { it.name == "preBuild" }.configureEach { dependsOn(stageRules) }

@@ -35,6 +35,13 @@ jobs:
       - name: Privacy check (no INTERNET in debug or release)
         run: ./gradlew :app:checkNoInternetPermission
 
+      - name: Verify the minified release APK
+        run: |
+          ./gradlew :app:assembleRelease
+          apk=app/build/outputs/apk/release/app-release-unsigned.apk
+          unzip -p "$apk" assets/rules/com.google.android.youtube.json | cmp - core/detection/src/main/rules/com.google.android.youtube.json
+          "$ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer" manifest print "$apk" | python3 scripts/check-protection-manifest.py
+
       - name: Upload debug APK
         uses: actions/upload-artifact@v7
         with:

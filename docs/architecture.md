@@ -47,7 +47,7 @@ sequenceDiagram
 
 ### Threading and lifetime
 
-In the debug preview, the main-thread callback coalesces YouTube window events. One worker reads the
+The main-thread callback coalesces YouTube window events. One worker reads the
 active window and runs detection. A change to consent, the focus window or the YouTube policy prompts
 another check while the viewer is open. Before requesting Back on the main thread, the service checks
 consent, the policy decision and whether the observed viewer is still current. Withdrawing consent
@@ -60,7 +60,7 @@ clock change breaks that interval. Intervals across local midnight contribute to
 DataStore edit saves pending viewing time and confirmed exits together. Reconnecting waits for the
 previous worker to finish its checkpoint.
 
-The debug widget reads the dated totals from DataStore. While a widget is pinned, the process observes
+The widget reads the dated totals from DataStore. While a widget is pinned, the process observes
 changes to displayed minutes and exits and coalesces launcher update requests to at most one per minute.
 The widget and open activity screens refresh their totals when Android reports a local date, clock or
 time-zone change. The date receiver is registered only while a consumer is observing.

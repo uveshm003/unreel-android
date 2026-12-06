@@ -55,6 +55,9 @@ jobs:
             umask 077
             printf '%s' "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
             echo "signed=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_REF_NAME" =~ ^v[1-9][0-9]*\.[0-9]+\.[0-9]+(\+.*)?$ ]]; then
+            echo "::error::A stable release requires all four Android signing secrets."
+            exit 1
           else
             echo "::warning::Signing secrets not set: attaching the debug APK instead of a signed release."
             echo "signed=false" >> "$GITHUB_OUTPUT"
