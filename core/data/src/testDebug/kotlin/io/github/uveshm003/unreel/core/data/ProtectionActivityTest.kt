@@ -23,6 +23,39 @@ class ProtectionActivityTest {
     @get:Rule val folder = TemporaryFolder()
 
     @Test
+    fun commitmentProtectsOvernightCoverageAcrossReopenUntilExactExpiry() = runTest {
+        val store = PreferenceDataStoreFactory.create(scope = backgroundScope) {
+            File(folder.root, "lock.preferences_pb")
+        }
+        val clock = Clock.fixed(Instant.EPOCH, ZoneOffset.UTC)
+        val repo = ProtectionActivity(store, clock)
+        repo.setDays(setOf(DayOfWeek.SUNDAY))
+        repo.setEnabled(true)
+        val until = CommitmentLock(store, clock).extendCommitment(FOUR_HOURS)
+        val later = Clock.offset(clock, Duration.ofHours(1))
+        val reopened = ProtectionActivity(store, later)
+        assertEquals(until, CommitmentLock(store, later).extendCommitment(1))
+        assertEquals(ProtectionChangeError.CommitmentLocked, reopened.setEnabled(false).errorOrNull())
+        assertFalse(reopened.setTime(false, LocalTime.parse("06:59")).isSuccess)
+        assertFalse(reopened.setDays(setOf(DayOfWeek.MONDAY)).isSuccess)
+        assertTrue(reopened.setTime(true, LocalTime.parse("21:00")).isSuccess)
+        assertTrue(reopened.setDays(setOf(DayOfWeek.SUNDAY, DayOfWeek.MONDAY)).isSuccess)
+        assertEquals(LocalTime.parse("07:00"), reopened.window.first().end)
+        val expired = ProtectionActivity(store, Clock.fixed(until, ZoneOffset.UTC))
+        assertTrue(expired.setEnabled(false).isSuccess)
+        val earlierClock = Clock.offset(clock, Duration.ofHours(-1))
+        val earlier = CommitmentLock(store, earlierClock)
+        assertEquals(until, earlier.extendCommitment(1))
+        assertEquals(
+            ProtectionChangeError.CommitmentLocked,
+            earlier.requestReset {
+                error("Unexpected reset")
+            }.errorOrNull(),
+        )
+        assertTrue(CommitmentLock(store, Clock.fixed(until, ZoneOffset.UTC)).requestReset { true }.getOrNull() == true)
+    }
+
+    @Test
     fun dailyWindowUsesInclusiveStartAndExclusiveEndAcrossMidnight() {
         val day = ZonedDateTime.parse("2026-11-30T00:00Z")
         val overnight = FocusWindow(enabled = true)
@@ -102,3 +135,5 @@ private const val FIRST_VISIT = 5_000L
 private const val SECOND_VISIT = 7_000L
 
 private const val DAYS_IN_WEEK = 7
+
+private const val FOUR_HOURS = 4

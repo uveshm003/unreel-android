@@ -1,6 +1,7 @@
 package io.github.uveshm003.unreel.core.data
 
 import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.test.core.app.ApplicationProvider
 import io.github.uveshm003.unreel.core.common.result.Outcome
 import io.github.uveshm003.unreel.core.database.ProtectionDatabase
@@ -8,6 +9,9 @@ import io.github.uveshm003.unreel.core.model.AppProtection
 import io.github.uveshm003.unreel.core.model.ProtectedApp
 import io.github.uveshm003.unreel.core.model.ProtectionLevel
 import java.io.IOException
+import java.time.Clock
+import java.time.Instant
+import java.time.ZoneOffset
 import java.util.UUID
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -28,7 +32,11 @@ class RoomProtectionSettingsRepositoryTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val name = "test-protection-${UUID.randomUUID()}.db"
     private var database = ProtectionDatabase.open(context, name)
-    private var repo = RoomProtectionSettingsRepository(database.protection())
+    private val activity = CommitmentLock(
+        PreferenceDataStoreFactory.create { context.cacheDir.resolve("$name.preferences_pb") },
+        Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+    )
+    private var repo = RoomProtectionSettingsRepository(database.protection(), activity)
     private val instagram = ProtectedApp.Instagram.packageName
     private val youtube = ProtectedApp.YouTube.packageName
 
@@ -36,6 +44,19 @@ class RoomProtectionSettingsRepositoryTest {
     fun close() {
         database.close()
         context.deleteDatabase(name)
+    }
+
+    @Test
+    fun commitmentRejectsWeakerPoliciesAndPermitsStrongerOnes() = runBlocking {
+        activity.extendCommitment(1)
+        assertTrue(repo.setLevel(youtube, ProtectionLevel.HardBlock).isSuccess)
+        assertTrue(repo.setBudget(youtube, 5).isSuccess)
+        assertTrue(repo.setAllowOne(youtube, false).isSuccess)
+        val locked = Outcome.Failure(ProtectionChangeError.CommitmentLocked)
+        assertEquals(locked, repo.setLevel(youtube, ProtectionLevel.Off))
+        assertEquals(locked, repo.setBudget(youtube, 6))
+        assertEquals(locked, repo.setAllowOne(youtube, true))
+        assertEquals(AppProtection(youtube, ProtectionLevel.HardBlock, 5, false), repo.settings.first()[youtube])
     }
 
     @Test
@@ -108,6 +129,6 @@ class RoomProtectionSettingsRepositoryTest {
     private fun reopen() {
         database.close()
         database = ProtectionDatabase.open(context, name)
-        repo = RoomProtectionSettingsRepository(database.protection())
+        repo = RoomProtectionSettingsRepository(database.protection(), activity)
     }
 }

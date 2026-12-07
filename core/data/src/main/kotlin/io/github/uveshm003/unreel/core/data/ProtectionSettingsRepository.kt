@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
-enum class ProtectionChangeError { UnknownPackage, InvalidBudget }
+enum class ProtectionChangeError { UnknownPackage, InvalidBudget, CommitmentLocked }
 
 interface ProtectionSettingsRepository {
     val settings: Flow<Map<String, AppProtection>>
@@ -24,8 +24,10 @@ interface ProtectionSettingsRepository {
     suspend fun setAllowOne(packageName: String, enabled: Boolean): Outcome<Unit, ProtectionChangeError>
 }
 
-internal class RoomProtectionSettingsRepository @Inject constructor(private val dao: ProtectionDao) :
-    ProtectionSettingsRepository {
+internal class RoomProtectionSettingsRepository @Inject constructor(
+    private val dao: ProtectionDao,
+    private val lock: CommitmentLock,
+) : ProtectionSettingsRepository {
     override val settings = dao.observe().map { rows ->
         val byPackage = rows.associateBy { it.packageName }
         ProtectedApp.entries.associate { app ->
@@ -49,14 +51,26 @@ internal class RoomProtectionSettingsRepository @Inject constructor(private val 
         change: (AppProtection) -> AppProtection,
     ): Outcome<Unit, ProtectionChangeError> {
         if (ProtectedApp.fromPackage(packageName) == null) return Outcome.Failure(ProtectionChangeError.UnknownPackage)
+        var rejected = false
         try {
-            dao.edit(packageName) { row -> change(row?.toModel() ?: AppProtection(packageName)).toRow() }
+            lock.withCommitmentState { locked ->
+                dao.edit(packageName) { row ->
+                    val previous = row?.toModel() ?: AppProtection(packageName)
+                    val next = change(previous)
+                    rejected = locked && (
+                        next.level < previous.level ||
+                            next.dailyBudgetMinutes > previous.dailyBudgetMinutes ||
+                            (next.allowOneBlockScroll && !previous.allowOneBlockScroll)
+                        )
+                    if (rejected) null else next.toRow()
+                }
+            }
         } catch (error: SQLiteException) {
             throw storageFailure(error)
         } catch (error: IllegalStateException) {
             throw storageFailure(error)
         }
-        return Outcome.Success(Unit)
+        return if (rejected) Outcome.Failure(ProtectionChangeError.CommitmentLocked) else Outcome.Success(Unit)
     }
 
     private fun storageFailure(error: Throwable): Throwable = when (error) {

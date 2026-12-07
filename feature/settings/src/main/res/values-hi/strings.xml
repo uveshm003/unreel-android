@@ -36,4 +36,9 @@
     <string name="settings_reset_detail">इस डिवाइस पर ऐप सेटिंग, सुरक्षा की सहमति और गतिविधि का इतिहास मिटाएँ? Unreel बंद हो जाएगा।</string>
     <string name="settings_reset_error">Android, Unreel का डेटा नहीं मिटा सका। फिर कोशिश करें या Android सेटिंग में Unreel की ऐप्लिकेशन जानकारी खोलकर स्टोरेज साफ़ करें।</string>
     <string name="report_last_unsupported">पिछला असमर्थित बिल्ड: %1$s</string>
+    <string name="settings_commitment">कमिटमेंट लॉक</string>
+    <string name="settings_commitment_until">%1$s तक लॉक है</string>
+    <string name="settings_commitment_detail">लॉक के दौरान आप सुरक्षा बढ़ा सकते हैं। सुरक्षा घटाने या ऐप का डेटा रीसेट करने के लिए लॉक खत्म होने तक इंतज़ार करें। आप Android सेटिंग में सेवा बंद कर सकते हैं।</string>
+    <string name="settings_commitment_hours">%1$d घंटे</string>
+    <string name="settings_commitment_confirm">लॉक की पुष्टि करें</string>
 </resources>

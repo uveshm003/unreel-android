@@ -3,10 +3,13 @@ package io.github.uveshm003.unreel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import dagger.hilt.android.lifecycle.HiltViewModel
+import io.github.uveshm003.unreel.core.common.result.Outcome
 import io.github.uveshm003.unreel.core.common.result.StorageReading
 import io.github.uveshm003.unreel.core.common.result.readOnRetry
+import io.github.uveshm003.unreel.core.data.CommitmentLock
 import io.github.uveshm003.unreel.core.data.DeviceDates
 import io.github.uveshm003.unreel.core.data.ProtectionActivity
+import io.github.uveshm003.unreel.core.data.ProtectionChangeError
 import io.github.uveshm003.unreel.core.data.ProtectionSettingsRepository
 import io.github.uveshm003.unreel.core.model.ProtectedApp
 import io.github.uveshm003.unreel.feature.apps.R.string as AppsStrings
@@ -30,6 +33,7 @@ import kotlinx.coroutines.launch
 @HiltViewModel
 internal class ActivityViewModel @Inject constructor(
     private val activity: ProtectionActivity,
+    private val lock: CommitmentLock,
     private val exporter: DataExport,
     policies: ProtectionSettingsRepository,
     dates: DeviceDates,
@@ -65,14 +69,38 @@ internal class ActivityViewModel @Inject constructor(
         }
     }
 
+    val commitment = observe(lock.activeUntil)
+
+    fun extendCommitment(hours: Int) {
+        viewModelScope.launch {
+            try {
+                lock.extendCommitment(hours)
+            } catch (_: IOException) {
+                failures.send(AppsStrings.apps_save_failed)
+            }
+        }
+    }
+
+    suspend fun requestReset(clearData: () -> Boolean): Boolean {
+        val result = lock.requestReset(clearData)
+        if (result.errorOrNull() ==
+            ProtectionChangeError.CommitmentLocked
+        ) {
+            failures.send(AppsStrings.apps_commitment_locked)
+        }
+        return result.getOrNull() == true
+    }
+
     fun enable(value: Boolean) = save { activity.setEnabled(value) }
     fun setDays(days: Set<DayOfWeek>) = save { activity.setDays(days) }
     fun setTime(start: Boolean, time: LocalTime) = save { activity.setTime(start, time) }
 
-    private fun save(write: suspend () -> Unit) {
+    private fun save(write: suspend () -> Outcome<Unit, ProtectionChangeError>) {
         viewModelScope.launch {
             try {
-                write()
+                if (write().errorOrNull() == ProtectionChangeError.CommitmentLocked) {
+                    failures.send(AppsStrings.apps_commitment_locked)
+                }
             } catch (_: IOException) {
                 failures.send(AppsStrings.apps_save_failed)
             }

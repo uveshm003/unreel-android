@@ -56,4 +56,5 @@
     <string name="preview_restricted_steps">If Android says this setting is restricted and you trust this installation:\n\n1. Open Unreel app info.\n2. In the top-right menu, choose Allow restricted settings if available. Android may ask you to confirm your identity.\n3. Return to Accessibility and turn on Unreel Shorts protection. On Samsung, look under Installed apps. Menu names vary by phone.</string>
     <string name="preview_app_info">Open Unreel app info</string>
     <string name="preview_app_info_manual">Open Android Settings, choose Apps, then Unreel.</string>
+    <string name="apps_commitment_locked">Your commitment lock is active.</string>
 </resources>

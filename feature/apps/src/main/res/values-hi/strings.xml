@@ -56,4 +56,5 @@
     <string name="preview_restricted_steps">यदि Android इस सेटिंग पर पाबंदी दिखाता है और आपको इस इंस्टॉलेशन पर भरोसा है:\n\n1. Unreel की ऐप जानकारी खोलें।\n2. ऊपर दाएँ मेन्यू में प्रतिबंधित सेटिंग की अनुमति देने का विकल्प दिखे तो उसे चुनें। Android आपकी पहचान की पुष्टि माँग सकता है।\n3. सुलभता सेटिंग में लौटकर Unreel Shorts सुरक्षा चालू करें। Samsung पर इंस्टॉल किए गए ऐप देखें। मेन्यू के नाम फ़ोन के अनुसार अलग हो सकते हैं।</string>
     <string name="preview_app_info">Unreel की ऐप जानकारी खोलें</string>
     <string name="preview_app_info_manual">Android सेटिंग में ऐप चुनें, फिर Unreel खोलें।</string>
+    <string name="apps_commitment_locked">आपका कमिटमेंट लॉक चालू है।</string>
 </resources>

@@ -55,6 +55,8 @@ fun SettingsScreen(
     modifier: Modifier = Modifier,
     export: (android.net.Uri) -> Unit = {},
     exportStatus: ExportStatus = ExportStatus.Idle,
+    commitmentControls: @Composable () -> Unit = {},
+    requestReset: suspend (() -> Boolean) -> Boolean = { false },
     lastUnsupportedBuild: suspend (String) -> Long? = { null },
 ) {
     Surface(modifier = modifier.fillMaxSize()) {
@@ -97,7 +99,8 @@ fun SettingsScreen(
                 AboutSettings(version)
                 SectionHeading(R.string.settings_data)
                 ReportProblemAction(version, lastUnsupportedBuild)
-                DataActions(exportStatus, export)
+                DataActions(exportStatus, export, requestReset)
+                commitmentControls()
             }
         }
     }

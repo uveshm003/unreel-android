@@ -111,6 +111,7 @@ internal class AppsViewModel @Inject constructor(
         }
         when (result.errorOrNull()) {
             ProtectionChangeError.InvalidBudget -> R.string.apps_invalid_budget
+            ProtectionChangeError.CommitmentLocked -> R.string.apps_commitment_locked
             ProtectionChangeError.UnknownPackage -> R.string.apps_save_failed
             null -> null
         }

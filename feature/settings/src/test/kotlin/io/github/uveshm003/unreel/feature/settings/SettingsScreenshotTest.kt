@@ -35,6 +35,17 @@ class SettingsScreenshotTest : ScreenshotSuite("settings") {
     }
 
     @Test
+    fun choosingALockDurationRequiresConfirmation() {
+        val requests = mutableListOf<Int>()
+        composeRule.setContent { CommitmentControls(null, { requests.add(it) }) }
+        composeRule.onNodeWithText("Commitment lock").performClick()
+        composeRule.onNodeWithText("1 h").performClick()
+        assertEquals(emptyList<Int>(), requests)
+        composeRule.onNodeWithText("Confirm lock").performClick()
+        assertEquals(listOf(1), requests)
+    }
+
+    @Test
     fun exportStatusIsReadableAndAnotherSaveWaitsForTheFirst() {
         setScreenshotContent(darkTheme = false)
         val export = composeRule.onNodeWithText("Export data")

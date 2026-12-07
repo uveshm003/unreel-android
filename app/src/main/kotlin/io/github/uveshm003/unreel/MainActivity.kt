@@ -8,6 +8,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import dagger.hilt.android.AndroidEntryPoint
 import io.github.uveshm003.unreel.core.data.UnsupportedBuilds
 import io.github.uveshm003.unreel.feature.onboarding.OnboardingGate
+import io.github.uveshm003.unreel.feature.settings.CommitmentControls
 import io.github.uveshm003.unreel.feature.settings.SettingsScreen
 import io.github.uveshm003.unreel.feature.settings.SettingsViewModel
 import io.github.uveshm003.unreel.ui.ActivityReadNotice
@@ -56,6 +57,11 @@ class MainActivity : AppCompatActivity() {
                         settings::retry,
                         export = activity::export,
                         exportStatus = exportStatus,
+                        commitmentControls = {
+                            val lock by activity.commitment.collectAsStateWithLifecycle()
+                            CommitmentControls(lock.value, activity::extendCommitment)
+                        },
+                        requestReset = activity::requestReset,
                         lastUnsupportedBuild = unsupportedBuilds::last,
                     )
                 }

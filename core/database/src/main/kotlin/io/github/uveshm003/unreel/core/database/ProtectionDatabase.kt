@@ -38,8 +38,8 @@ abstract class ProtectionDao {
     protected abstract suspend fun put(row: AppProtectionRow)
 
     @Transaction
-    open suspend fun edit(packageName: String, transform: (AppProtectionRow?) -> AppProtectionRow) {
-        put(transform(get(packageName)))
+    open suspend fun edit(packageName: String, transform: (AppProtectionRow?) -> AppProtectionRow?) {
+        transform(get(packageName))?.let { put(it) }
     }
 }
 

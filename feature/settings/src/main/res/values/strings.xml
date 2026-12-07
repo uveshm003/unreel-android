@@ -36,4 +36,9 @@
     <string name="settings_reset_detail">Erase app settings, protection consent and activity history on this device? Unreel will close.</string>
     <string name="settings_reset_error">Android could not erase Unreel’s data. Try again, or clear storage from Unreel’s app info in Android settings.</string>
     <string name="report_last_unsupported">Last unsupported build: %1$s</string>
+    <string name="settings_commitment">Commitment lock</string>
+    <string name="settings_commitment_until">Locked until %1$s</string>
+    <string name="settings_commitment_detail">You can strengthen protection during the lock. Reducing protection or resetting app data must wait until it expires. You can still turn off the service in Android settings.</string>
+    <string name="settings_commitment_hours">%1$d h</string>
+    <string name="settings_commitment_confirm">Confirm lock</string>
 </resources>

@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import io.github.uveshm003.unreel.core.common.result.Outcome
 import java.time.Clock
 import java.time.DayOfWeek
 import java.time.LocalDate
@@ -25,6 +26,7 @@ data class FeedDay(val date: LocalDate, val exits: Int, val viewingMillis: Long)
 data class ProtectionSummary(val window: FocusWindow = FocusWindow(), val days: List<FeedDay> = emptyList())
 
 class ProtectionActivity @Inject constructor(private val store: DataStore<Preferences>, private val clock: Clock) {
+    private val lock = CommitmentLock(store, clock)
     private val enabledKey = booleanPreferencesKey("focus_enabled")
     private val startKey = intPreferencesKey("focus_start_seconds")
     private val endKey = intPreferencesKey("focus_end_seconds")
@@ -40,16 +42,33 @@ class ProtectionActivity @Inject constructor(private val store: DataStore<Prefer
 
     val window = store.data.map(::readWindow).distinctUntilChanged()
 
-    suspend fun setEnabled(value: Boolean) {
-        store.edit { it[enabledKey] = value }
-    }
-    suspend fun setDays(days: Set<DayOfWeek>) {
+    suspend fun setEnabled(value: Boolean) = editWindow { it.copy(enabled = value) }
+
+    suspend fun setDays(days: Set<DayOfWeek>): Outcome<Unit, ProtectionChangeError> {
         require(days.isNotEmpty())
-        store.edit { it[daysKey] = days.mapTo(mutableSetOf()) { day -> day.name } }
+        return editWindow { it.copy(days = days) }
     }
 
-    suspend fun setTime(start: Boolean, time: LocalTime) {
-        store.edit { it[if (start) startKey else endKey] = time.toSecondOfDay() }
+    suspend fun setTime(start: Boolean, time: LocalTime) = editWindow {
+        val stored = time.withNano(0)
+        if (start) it.copy(start = stored) else it.copy(end = stored)
+    }
+
+    private suspend fun editWindow(change: (FocusWindow) -> FocusWindow): Outcome<Unit, ProtectionChangeError> {
+        var result: Outcome<Unit, ProtectionChangeError> = Outcome.Success(Unit)
+        store.edit { prefs ->
+            val previous = readWindow(prefs)
+            val next = change(previous)
+            if (lock.isLocked(prefs) && !next.covers(previous)) {
+                result = Outcome.Failure(ProtectionChangeError.CommitmentLocked)
+            } else {
+                prefs[enabledKey] = next.enabled
+                prefs[startKey] = next.start.toSecondOfDay()
+                prefs[endKey] = next.end.toSecondOfDay()
+                prefs[daysKey] = next.days.mapTo(mutableSetOf()) { it.name }
+            }
+        }
+        return result
     }
 
     suspend fun snapshot(): ProtectionSummary {

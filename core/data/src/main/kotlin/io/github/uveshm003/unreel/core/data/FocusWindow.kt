@@ -15,16 +15,24 @@ data class FocusWindow(
     val days: Set<DayOfWeek> = DayOfWeek.values().toSet(),
 ) {
     /** Overnight windows belong to their starting day. Equal times cover the selected calendar day. */
-    fun contains(now: ZonedDateTime): Boolean {
+    fun contains(now: ZonedDateTime): Boolean = contains(now.dayOfWeek, now.toLocalTime())
+
+    private fun contains(day: DayOfWeek, time: LocalTime): Boolean {
         if (!enabled) return false
-        val time = now.toLocalTime()
-        val day = now.dayOfWeek
         return when {
             start == end -> day in days
             start < end -> day in days && time >= start && time < end
             time >= start -> day in days
             time < end -> day.minus(1) in days
             else -> false
+        }
+    }
+
+    /** Weekly coverage can change only at midnight or at a boundary of either window. */
+    internal fun covers(previous: FocusWindow): Boolean {
+        val boundaries = setOf(LocalTime.MIDNIGHT, previous.start, previous.end, start, end)
+        return DayOfWeek.values().all { day ->
+            boundaries.all { time -> !previous.contains(day, time) || contains(day, time) }
         }
     }
 
