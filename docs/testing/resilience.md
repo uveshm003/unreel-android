@@ -10,3 +10,7 @@ Tested on 2026-12-05 with the Android 17 (API 37) Medium Phone emulator, YouTube
 | Withdraw consent | Use “Turn off Shorts protection” in Unreel. With the service enabled in Android, open Shorts again. | The Shorts viewer stayed open and the exit count stayed at two. |
 
 For a physical-device run, record the phone model, Android version, YouTube version code, and count before and after each row. Also test process death during an active budget session and during a five-minute pass. Record the remaining allowance and check for a stranded pause screen after recovery. Those cases and OEM-specific reboot behavior still require verification.
+
+## Minified release APK
+
+On 2026-12-07, the unsigned release APK from commit `35bab62` was copied and signed with a local development certificate for installation on the API 37 emulator. On a fresh install, onboarding led to the disclosure, Apps recognized YouTube 21.47.483, and Home showed zero exits. After accepting the disclosure, selecting Hard block, enabling the accessibility service and tapping Shorts in YouTube, Home showed one exit.
