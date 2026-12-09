@@ -1,5 +1,11 @@
 # Unreel
 
+> **Archived on 9 December 2026.** Unreel's Shorts blocking now lives in
+> [Anchor](https://github.com/uveshm003/anchor-android): a focus mode can block only YouTube Shorts, or a
+> Settings switch can block them all the time, while the rest of YouTube keeps working. The detection engine
+> moved there as `core:feeds` ([ADR 0012](https://github.com/uveshm003/anchor-android/blob/main/docs/adr/0012-short-form-feed-blocking.md)).
+> This repository stays read-only; the unmerged work is in its closed pull requests.
+
 **Block the feed, not the app.** Unreel is an Android app that stops Instagram Reels and YouTube Shorts
 from pulling you into endless scrolling, while DMs, search, normal videos and uploads keep working.
 
